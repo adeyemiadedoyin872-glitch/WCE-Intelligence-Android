@@ -28,6 +28,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
+import org.json.JSONObject
 
 private val Navy = Color(0xFF061222)
 private val Blue = Color(0xFF318BFF)
@@ -130,6 +136,10 @@ fun HomeScreen(
 ) {
     var asset by remember { mutableStateOf("EUR/USD OTC") }
     var expiry by remember { mutableStateOf("1 Minute") }
+    var engineConnected by remember { mutableStateOf(false) }
+    var engineChecking by remember { mutableStateOf(false) }
+    var engineStatus by remember { mutableStateOf("Not connected") }
+    val connectionScope = rememberCoroutineScope()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -161,20 +171,35 @@ fun HomeScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         Modifier.size(48.dp).clip(RoundedCornerShape(15.dp))
-                            .background(Red.copy(alpha = 0.13f)),
+                            .background((if (engineConnected) Green else Red).copy(alpha = 0.13f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Default.CloudOff, null, tint = Red, modifier = Modifier.size(25.dp))
+                        Icon(
+                            if (engineConnected) Icons.Default.CloudDone else Icons.Default.CloudOff,
+                            null,
+                            tint = if (engineConnected) Green else Red,
+                            modifier = Modifier.size(25.dp)
+                        )
                     }
                     Spacer(Modifier.width(13.dp))
                     Column(Modifier.weight(1f)) {
                         Text("TERMUX ENGINE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                        Text("Not connected", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                        Text("Connect your local engine to continue", color = Muted, fontSize = 11.sp)
+                        Text(
+                            if (engineChecking) "Checking connection..." else if (engineConnected) "Connected" else "Not connected",
+                            color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold
+                        )
+                        Text(engineStatus, color = Muted, fontSize = 11.sp)
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Box(Modifier.size(9.dp).clip(CircleShape).background(Red))
-                        Text("OFFLINE", color = Red, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Box(
+                            Modifier.size(9.dp).clip(CircleShape)
+                                .background(if (engineChecking) Gold else if (engineConnected) Green else Red)
+                        )
+                        Text(
+                            if (engineChecking) "CHECKING" else if (engineConnected) "ONLINE" else "OFFLINE",
+                            color = if (engineChecking) Gold else if (engineConnected) Green else Red,
+                            fontSize = 9.sp, fontWeight = FontWeight.Bold
+                        )
                     }
                 }
                 Spacer(Modifier.height(16.dp))
@@ -185,23 +210,62 @@ fun HomeScreen(
                     Spacer(Modifier.width(7.dp))
                     Text("Local connection security", color = Muted, fontSize = 11.sp)
                     Spacer(Modifier.weight(1f))
-                    Text("Protected", color = Green, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Loopback only", color = Green, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Spacer(Modifier.height(14.dp))
                 Button(
-                    onClick = {},
-                    enabled = false,
+                    onClick = {
+                        connectionScope.launch {
+                            engineChecking = true
+                            engineStatus = "Contacting local Termux server..."
+                            val result = withContext(Dispatchers.IO) {
+                                var connection: HttpURLConnection? = null
+                                try {
+                                    connection = URL("http://127.0.0.1:8765/api/health")
+                                        .openConnection() as HttpURLConnection
+                                    connection.requestMethod = "GET"
+                                    connection.connectTimeout = 4000
+                                    connection.readTimeout = 4000
+                                    val code = connection.responseCode
+                                    val body = if (code in 200..299) {
+                                        connection.inputStream.bufferedReader().use { it.readText() }
+                                    } else {
+                                        ""
+                                    }
+                                    val json = JSONObject(body)
+                                    val valid = code == 200 &&
+                                        json.optString("service") == "WCE Intelligence" &&
+                                        json.optString("status") == "online"
+                                    Pair(valid, if (valid) "Local server responding" else "Unexpected server response")
+                                } catch (e: Exception) {
+                                    Pair(false, "Cannot reach local Termux server")
+                                } finally {
+                                    connection?.disconnect()
+                                }
+                            }
+                            engineConnected = result.first
+                            engineStatus = result.second
+                            engineChecking = false
+                        }
+                    },
+                    enabled = !engineChecking,
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                     shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(disabledContainerColor = Blue.copy(alpha = 0.22f))
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Blue,
+                        disabledContainerColor = Blue.copy(alpha = 0.22f)
+                    )
                 ) {
                     Icon(Icons.Default.Link, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Connect Termux Engine", fontWeight = FontWeight.Bold, color = Muted)
+                    Text(
+                        if (engineChecking) "Checking..." else "Connect Termux Engine",
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
                 }
             }
         }
-
         item {
             SectionHeading("SIGNAL WORKSPACE", "Configure your analysis")
             GlassPanel {

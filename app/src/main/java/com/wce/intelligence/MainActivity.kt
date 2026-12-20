@@ -58,6 +58,10 @@ fun WceApp() {
     var page by remember { mutableIntStateOf(0) }
     var strategy by remember { mutableIntStateOf(0) }
     var market by remember { mutableIntStateOf(1) }
+    var engineConnected by remember { mutableStateOf(false) }
+    var engineChecking by remember { mutableStateOf(false) }
+    var engineStatus by remember { mutableStateOf("Not connected") }
+    val connectionScope = rememberCoroutineScope()
 
 
     val connectToEngine: () -> Unit = {

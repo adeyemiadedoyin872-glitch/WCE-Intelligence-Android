@@ -8,8 +8,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -17,72 +20,101 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Navy = Color(0xFF071426)
-private val Blue = Color(0xFF268BFF)
-private val Green = Color(0xFF22C982)
+private val Navy = Color(0xFF061222)
+private val Blue = Color(0xFF318BFF)
+private val Cyan = Color(0xFF55D9FF)
+private val Green = Color(0xFF20D69A)
 private val Red = Color(0xFFFF5268)
-private val Glass = Color(0xFF142A43)
+private val Gold = Color(0xFFD9B76E)
+private val Glass = Color(0xFF142B43)
+private val Muted = Color(0xFF91A8C1)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.statusBarColor = android.graphics.Color.rgb(6, 18, 34)
+        window.navigationBarColor = android.graphics.Color.rgb(6, 18, 34)
         setContent { WceApp() }
     }
 }
 
 @Composable
 fun WceApp() {
-    var page by remember { mutableStateOf("Home") }
-    MaterialTheme(colorScheme = darkColorScheme(
-        primary = Blue, secondary = Green, background = Navy, surface = Glass
-    )) {
+    var page by remember { mutableIntStateOf(0) }
+    var strategy by remember { mutableIntStateOf(0) }
+    var market by remember { mutableIntStateOf(1) }
+
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            background = Navy,
+            surface = Glass,
+            primary = Blue
+        )
+    ) {
         Scaffold(
             containerColor = Navy,
             bottomBar = {
-                NavigationBar(containerColor = Color(0xFF0C1D31)) {
+                NavigationBar(
+                    containerColor = Color(0xEE0B1D31),
+                    contentColor = Color.White,
+                    tonalElevation = 0.dp
+                ) {
                     val items = listOf(
-                        "Home" to Icons.Default.Home,
-                        "Charts" to Icons.Default.ShowChart,
-                        "Analytics" to Icons.Default.Analytics,
-                        "Journal" to Icons.Default.MenuBook,
-                        "Settings" to Icons.Default.Settings
+                        Triple("Home", Icons.Default.Home, 0),
+                        Triple("Charts", Icons.Default.ShowChart, 1),
+                        Triple("Analytics", Icons.Default.Analytics, 2),
+                        Triple("Journal", Icons.Default.MenuBook, 3),
+                        Triple("Settings", Icons.Default.Settings, 4)
                     )
-                    items.forEach { (name, icon) ->
+                    items.forEach { item ->
                         NavigationBarItem(
-                            selected = page == name,
-                            onClick = { page = name },
-                            icon = { Icon(icon, contentDescription = name) },
-                            label = { Text(name) },
+                            selected = page == item.third,
+                            onClick = { page = item.third },
+                            icon = { Icon(item.second, contentDescription = item.first) },
+                            label = { Text(item.first, fontSize = 10.sp) },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = Blue,
-                                selectedTextColor = Color.White,
-                                indicatorColor = Blue.copy(alpha = .16f),
-                                unselectedIconColor = Color.LightGray,
-                                unselectedTextColor = Color.LightGray
+                                selectedIconColor = Cyan,
+                                selectedTextColor = Cyan,
+                                indicatorColor = Blue.copy(alpha = 0.18f),
+                                unselectedIconColor = Muted,
+                                unselectedTextColor = Muted
                             )
                         )
                     }
                 }
             }
         ) { padding ->
-            AnimatedContent(
-                targetState = page,
-                modifier = Modifier.padding(padding),
-                transitionSpec = { fadeIn() togetherWith fadeOut() },
-                label = "page-transition"
-            ) { current ->
-                when (current) {
-                    "Home" -> HomeScreen()
-                    "Charts" -> PlaceholderScreen("Charts", "Live charts and asset selection")
-                    "Analytics" -> PlaceholderScreen("Analytics", "Daily, monthly and yearly performance")
-                    "Journal" -> PlaceholderScreen("Permanent Journal", "All completed trades, across every season")
-                    else -> PlaceholderScreen("Settings", "Connection, engine and system settings")
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color(0xFF0B2038), Navy, Color(0xFF050D18))
+                        )
+                    )
+                    .padding(padding)
+            ) {
+                AnimatedContent(
+                    targetState = page,
+                    transitionSpec = { fadeIn() togetherWith fadeOut() },
+                    label = "WCE pages"
+                ) { selected ->
+                    when (selected) {
+                        0 -> HomeScreen(strategy, { strategy = it }, market, { market = it })
+                        1 -> PlaceholderScreen("Market Charts", "Live chart workspace and market structure tools.")
+                        2 -> PlaceholderScreen("Intelligence Analytics", "Performance insights, strategy comparisons and signal statistics.")
+                        3 -> PlaceholderScreen("Permanent Journal", "Your trading history, results and performance records.")
+                        else -> PlaceholderScreen("System Settings", "Connection, security, preferences and system monitoring.")
+                    }
                 }
             }
         }
@@ -90,95 +122,283 @@ fun WceApp() {
 }
 
 @Composable
-fun HomeScreen() {
+fun HomeScreen(
+    strategy: Int,
+    onStrategy: (Int) -> Unit,
+    market: Int,
+    onMarket: (Int) -> Unit
+) {
+    var asset by remember { mutableStateOf("EUR/USD OTC") }
+    var expiry by remember { mutableStateOf("1 Minute") }
+
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(
-            Brush.verticalGradient(listOf(Color(0xFF0A203A), Navy))
-        ),
-        contentPadding = PaddingValues(20.dp),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 20.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Text("WCE", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            Text("INTELLIGENCE", color = Blue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(8.dp))
-            Text("Control Centre", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-            Text("Your trading intelligence workspace", color = Color.LightGray)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("WCE INTELLIGENCE", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                    Text("Command Centre", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                    Text("Your trading intelligence workspace", color = Muted, fontSize = 12.sp)
+                }
+                Box(
+                    Modifier
+                        .size(46.dp)
+                        .clip(CircleShape)
+                        .background(Brush.linearGradient(listOf(Blue, Color(0xFF173B68))))
+                        .border(1.dp, Cyan.copy(alpha = 0.45f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.Bolt, null, tint = Color.White, modifier = Modifier.size(25.dp))
+                }
+            }
         }
+
         item {
             GlassPanel {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.CloudOff, null, tint = Red)
-                    Spacer(Modifier.width(10.dp))
-                    Column {
-                        Text("Termux engine", color = Color.White, fontWeight = FontWeight.SemiBold)
-                        Text("Not connected yet", color = Red, fontSize = 13.sp)
+                    Box(
+                        Modifier.size(48.dp).clip(RoundedCornerShape(15.dp))
+                            .background(Red.copy(alpha = 0.13f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.CloudOff, null, tint = Red, modifier = Modifier.size(25.dp))
                     }
+                    Spacer(Modifier.width(13.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("TERMUX ENGINE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                        Text("Not connected", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                        Text("Connect your local engine to continue", color = Muted, fontSize = 11.sp)
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Box(Modifier.size(9.dp).clip(CircleShape).background(Red))
+                        Text("OFFLINE", color = Red, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+                Spacer(Modifier.height(13.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Security, null, tint = Green, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(7.dp))
+                    Text("Local connection security", color = Muted, fontSize = 11.sp)
                     Spacer(Modifier.weight(1f))
-                    Text("INACTIVE", color = Red, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text("Protected", color = Green, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Spacer(Modifier.height(14.dp))
-                Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Default.PlayArrow, null)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Start engine — connection required")
-                }
-                Text("The app is not connected to your Termux engine yet.", color = Color.LightGray, fontSize = 12.sp)
-            }
-        }
-        item {
-            GlassPanel {
-                Text("SIGNAL WORKSPACE", color = Blue, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(12.dp))
-                Text("Strategy: Original WCE  •  Market: OTC", color = Color.White)
-                Text("Asset: Select after engine connection", color = Color.LightGray)
-                Text("Expiry: Select after engine connection", color = Color.LightGray)
-                Spacer(Modifier.height(12.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.HourglassEmpty, null, tint = Color.Yellow)
+                Button(
+                    onClick = {},
+                    enabled = false,
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(disabledContainerColor = Blue.copy(alpha = 0.22f))
+                ) {
+                    Icon(Icons.Default.Link, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("WAIT", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+                    Text("Connect Termux Engine", fontWeight = FontWeight.Bold, color = Muted)
                 }
             }
         }
+
         item {
+            SectionHeading("SIGNAL WORKSPACE", "Configure your analysis")
             GlassPanel {
-                Text("CORE MODULES", color = Blue, fontWeight = FontWeight.Bold)
+                Text("STRATEGY", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                 Spacer(Modifier.height(10.dp))
-                Text("Original WCE   •   Heiken Ashi WCE   •   SMC", color = Color.White)
-                Text("One shared engine for the app and Telegram.", color = Color.LightGray, fontSize = 12.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    SelectChip("Original WCE", strategy == 0, Modifier.weight(1f)) { onStrategy(0) }
+                    SelectChip("Heiken Ashi", strategy == 1, Modifier.weight(1f)) { onStrategy(1) }
+                    SelectChip("SMC", strategy == 2, Modifier.weight(0.65f)) { onStrategy(2) }
+                }
+                Spacer(Modifier.height(17.dp))
+                Text("MARKET MODE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    SelectChip("LIVE", market == 0, Modifier.weight(1f)) { onMarket(0) }
+                    SelectChip("OTC", market == 1, Modifier.weight(1f)) { onMarket(1) }
+                }
+                Spacer(Modifier.height(17.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SelectorBox("ASSET", asset, Modifier.weight(1f)) {
+                        asset = if (asset == "EUR/USD OTC") "GBP/USD OTC" else "EUR/USD OTC"
+                    }
+                    SelectorBox("EXPIRY", expiry, Modifier.weight(1f)) {
+                        expiry = when (expiry) {
+                            "1 Minute" -> "2 Minutes"
+                            "2 Minutes" -> "5 Minutes"
+                            else -> "1 Minute"
+                        }
+                    }
+                }
             }
         }
+
         item {
-            Text("Charts, analytics, permanent journal and settings are being prepared.", color = Color.LightGray, fontSize = 12.sp)
+            SectionHeading("SIGNAL PREVIEW", "Waiting for engine connection")
+            GlassPanel {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("NEXT SIGNAL", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                        Text("WAIT", color = Gold, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("No signal generated", color = Muted, fontSize = 11.sp)
+                    }
+                    Box(
+                        Modifier.size(76.dp).clip(CircleShape)
+                            .background(Blue.copy(alpha = 0.10f))
+                            .border(1.dp, Blue.copy(alpha = 0.35f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.HourglassTop, null, tint = Cyan, modifier = Modifier.size(34.dp))
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    MiniInfo("STRATEGY", listOf("Original WCE", "Heiken Ashi", "SMC")[strategy])
+                    MiniInfo("MARKET", if (market == 0) "LIVE" else "OTC")
+                    MiniInfo("EXPIRY", expiry)
+                }
+                Spacer(Modifier.height(16.dp))
+                Button(
+                    onClick = {},
+                    enabled = false,
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(15.dp),
+                    colors = ButtonDefaults.buttonColors(disabledContainerColor = Blue.copy(alpha = 0.22f))
+                ) {
+                    Icon(Icons.Default.Bolt, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Generate Signal", fontWeight = FontWeight.Bold, color = Muted)
+                }
+            }
+        }
+
+        item {
+            SectionHeading("CORE MODULES", "Your WCE environment")
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ModuleCard("Charts", "Market view", Icons.Default.ShowChart, Blue, Modifier.weight(1f))
+                ModuleCard("Analytics", "Performance", Icons.Default.Analytics, Green, Modifier.weight(1f))
+                ModuleCard("Journal", "Trade records", Icons.Default.MenuBook, Gold, Modifier.weight(1f))
+            }
+        }
+
+        item {
+            GlassPanel {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.VerifiedUser, null, tint = Green, modifier = Modifier.size(21.dp))
+                    Spacer(Modifier.width(9.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("SYSTEM INTEGRITY", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("App interface ready · Engine connection pending", color = Muted, fontSize = 10.sp)
+                    }
+                    Text("LOCAL", color = Green, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                }
+            }
         }
     }
 }
 
 @Composable
 fun GlassPanel(content: @Composable ColumnScope.() -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = Glass.copy(alpha = .78f),
-        tonalElevation = 8.dp,
-        shadowElevation = 8.dp
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(18.dp, RoundedCornerShape(23.dp))
+            .clip(RoundedCornerShape(23.dp))
+            .background(
+                Brush.linearGradient(
+                    listOf(Color(0xCC1A3855), Color(0xB30C2036), Color(0xCC122B46))
+                )
+            )
+            .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.19f), Blue.copy(alpha = 0.12f), Color.White.copy(alpha = 0.04f))), RoundedCornerShape(23.dp))
+            .padding(17.dp),
+        content = content
+    )
+}
+
+@Composable
+fun SectionHeading(title: String, subtitle: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(title, color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+        Text(subtitle, color = Muted, fontSize = 12.sp)
+    }
+}
+
+@Composable
+fun SelectChip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (selected) Blue.copy(alpha = 0.23f) else Color.White.copy(alpha = 0.035f))
+            .border(1.dp, if (selected) Blue.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.09f), RoundedCornerShape(12.dp))
+            .clickable { onClick() }
+            .padding(vertical = 12.dp, horizontal = 5.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Column(Modifier.padding(18.dp), content = content)
+        Text(label, color = if (selected) Color.White else Muted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+fun SelectorBox(label: String, value: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(13.dp))
+            .background(Color.White.copy(alpha = 0.045f))
+            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(13.dp))
+            .clickable { onClick() }
+            .padding(12.dp)
+    ) {
+        Text(label, color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Spacer(Modifier.height(5.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(value, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Icon(Icons.Default.ExpandMore, null, tint = Cyan, modifier = Modifier.size(18.dp))
+        }
+    }
+}
+
+@Composable
+fun MiniInfo(label: String, value: String) {
+    Column {
+        Text(label, color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        Text(value, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+fun ModuleCard(title: String, subtitle: String, icon: ImageVector, tint: Color, modifier: Modifier = Modifier) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(17.dp))
+            .background(Glass.copy(alpha = 0.75f))
+            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(17.dp))
+            .padding(12.dp)
+    ) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(23.dp))
+        Spacer(Modifier.height(11.dp))
+        Text(title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(subtitle, color = Muted, fontSize = 9.sp)
     }
 }
 
 @Composable
 fun PlaceholderScreen(title: String, description: String) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+    Box(
+        Modifier.fillMaxSize().padding(24.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Text(title, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(10.dp))
-        Text(description, color = Color.LightGray)
-        Spacer(Modifier.height(18.dp))
-        Text("Under development", color = Blue, fontWeight = FontWeight.SemiBold)
+        GlassPanel {
+            Icon(Icons.Default.AutoAwesome, null, tint = Cyan, modifier = Modifier.size(34.dp))
+            Spacer(Modifier.height(14.dp))
+            Text(title, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            Text(description, color = Muted, fontSize = 13.sp)
+            Spacer(Modifier.height(17.dp))
+            Text("Under development", color = Blue, fontWeight = FontWeight.SemiBold)
+        }
     }
 }

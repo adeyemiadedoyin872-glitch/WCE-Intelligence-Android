@@ -59,6 +59,43 @@ fun WceApp() {
     var strategy by remember { mutableIntStateOf(0) }
     var market by remember { mutableIntStateOf(1) }
 
+
+    val connectToEngine: () -> Unit = {
+        if (!engineChecking) {
+            engineChecking = true
+            engineStatus = "Contacting local Termux server..."
+            connectionScope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    var connection: HttpURLConnection? = null
+                    try {
+                        connection = URL("http://127.0.0.1:8765/api/health")
+                            .openConnection() as HttpURLConnection
+                        connection.requestMethod = "GET"
+                        connection.connectTimeout = 4000
+                        connection.readTimeout = 4000
+                        val code = connection.responseCode
+                        val body = if (code in 200..299) {
+                            connection.inputStream.bufferedReader().use { it.readText() }
+                        } else ""
+                        val json = JSONObject(body)
+                        val valid = code == 200 &&
+                            json.optString("service") == "WCE Intelligence" &&
+                            json.optString("status") == "online"
+                        Pair(valid, if (valid) "Local server responding" else "Unexpected server response")
+                    } catch (e: Exception) {
+                        Pair(false, "Cannot reach local Termux server")
+                    } finally {
+                        connection?.disconnect()
+                    }
+                }
+                engineConnected = result.first
+                engineStatus = result.second
+                engineChecking = false
+            }
+        }
+    }
+
+
     MaterialTheme(
         colorScheme = darkColorScheme(
             background = Navy,
@@ -115,7 +152,11 @@ fun WceApp() {
                     label = "WCE pages"
                 ) { selected ->
                     when (selected) {
-                        0 -> HomeScreen(strategy, { strategy = it }, market, { market = it })
+                        0 -> HomeScreen(
+                            strategy, { strategy = it },
+                            market, { market = it },
+                            engineConnected, engineChecking, engineStatus, connectToEngine
+                        )
                         1 -> PlaceholderScreen("Market Charts", "Live chart workspace and market structure tools.")
                         2 -> PlaceholderScreen("Intelligence Analytics", "Performance insights, strategy comparisons and signal statistics.")
                         3 -> PlaceholderScreen("Permanent Journal", "Your trading history, results and performance records.")
@@ -132,14 +173,14 @@ fun HomeScreen(
     strategy: Int,
     onStrategy: (Int) -> Unit,
     market: Int,
-    onMarket: (Int) -> Unit
+    onMarket: (Int) -> Unit,
+    engineConnected: Boolean,
+    engineChecking: Boolean,
+    engineStatus: String,
+    onConnect: () -> Unit
 ) {
     var asset by remember { mutableStateOf("EUR/USD OTC") }
     var expiry by remember { mutableStateOf("1 Minute") }
-    var engineConnected by remember { mutableStateOf(false) }
-    var engineChecking by remember { mutableStateOf(false) }
-    var engineStatus by remember { mutableStateOf("Not connected") }
-    val connectionScope = rememberCoroutineScope()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -214,40 +255,7 @@ fun HomeScreen(
                 }
                 Spacer(Modifier.height(14.dp))
                 Button(
-                    onClick = {
-                        connectionScope.launch {
-                            engineChecking = true
-                            engineStatus = "Contacting local Termux server..."
-                            val result = withContext(Dispatchers.IO) {
-                                var connection: HttpURLConnection? = null
-                                try {
-                                    connection = URL("http://127.0.0.1:8765/api/health")
-                                        .openConnection() as HttpURLConnection
-                                    connection.requestMethod = "GET"
-                                    connection.connectTimeout = 4000
-                                    connection.readTimeout = 4000
-                                    val code = connection.responseCode
-                                    val body = if (code in 200..299) {
-                                        connection.inputStream.bufferedReader().use { it.readText() }
-                                    } else {
-                                        ""
-                                    }
-                                    val json = JSONObject(body)
-                                    val valid = code == 200 &&
-                                        json.optString("service") == "WCE Intelligence" &&
-                                        json.optString("status") == "online"
-                                    Pair(valid, if (valid) "Local server responding" else "Unexpected server response")
-                                } catch (e: Exception) {
-                                    Pair(false, "Cannot reach local Termux server")
-                                } finally {
-                                    connection?.disconnect()
-                                }
-                            }
-                            engineConnected = result.first
-                            engineStatus = result.second
-                            engineChecking = false
-                        }
-                    },
+                    onClick = onConnect,
                     enabled = !engineChecking,
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                     shape = RoundedCornerShape(14.dp),

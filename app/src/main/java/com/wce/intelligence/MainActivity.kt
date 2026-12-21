@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -183,8 +184,36 @@ fun HomeScreen(
     engineStatus: String,
     onConnect: () -> Unit
 ) {
+    val context = LocalContext.current
+    val signalScope = rememberCoroutineScope()
     var asset by remember { mutableStateOf("EUR/USD OTC") }
-    var expiry by remember { mutableStateOf("1 Minute") }
+    var expiry by remember { mutableIntStateOf(1) }
+    var generating by remember { mutableStateOf(false) }
+    var signalResult by remember { mutableStateOf<WceSignalResult?>(null) }
+    var signalError by remember { mutableStateOf("") }
+
+    val liveAssets = listOf(
+        "EUR/USD", "GBP/USD", "AUD/USD", "AUD/CAD", "EUR/GBP",
+        "EUR/AUD", "GBP/JPY", "AUD/JPY", "EUR/JPY", "EUR/CAD",
+        "USD/JPY", "USD/CAD", "USD/CHF", "NZD/USD", "CAD/JPY"
+    )
+    val otcAssets = listOf(
+        "EUR/USD OTC", "GBP/USD OTC", "AUD/USD OTC", "AUD/CAD OTC",
+        "EUR/GBP OTC", "GBP/AUD OTC", "GBP/JPY OTC", "AUD/JPY OTC",
+        "EUR/JPY OTC", "AUD/NZD OTC", "AUD/CHF OTC", "EUR/CHF OTC",
+        "EUR/NZD OTC", "USD/JPY OTC", "USD/CAD OTC", "USD/CHF OTC",
+        "NZD/USD OTC", "CAD/JPY OTC", "NZD/JPY OTC", "CHF/JPY OTC",
+        "CAD/CHF OTC", "USD/RUB OTC", "EUR/RUB OTC", "EUR/HUF OTC",
+        "CHF/NOK OTC", "GOLD OTC", "SILVER OTC", "US OIL OTC",
+        "UK BRENT OTC", "USD/BRL OTC"
+    )
+    val availableAssets = if (market == 0) liveAssets else otcAssets
+    val availableExpiries = if (market == 0 && strategy != 2) listOf(2, 5) else listOf(1, 2, 5)
+
+    LaunchedEffect(market, strategy) {
+        if (asset !in availableAssets) asset = availableAssets.first()
+        if (expiry !in availableExpiries) expiry = availableExpiries.first()
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -292,41 +321,73 @@ fun HomeScreen(
                 Text("MARKET MODE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    SelectChip("LIVE", market == 0, Modifier.weight(1f)) { onMarket(0) }
-                    SelectChip("OTC", market == 1, Modifier.weight(1f)) { onMarket(1) }
+                    SelectChip("LIVE", market == 0, Modifier.weight(1f)) {
+                        onMarket(0)
+                        asset = liveAssets.first()
+                        if (strategy != 2 && expiry == 1) expiry = 2
+                    }
+                    SelectChip("OTC", market == 1, Modifier.weight(1f)) {
+                        onMarket(1)
+                        asset = otcAssets.first()
+                    }
                 }
                 Spacer(Modifier.height(17.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SelectorBox("ASSET", asset, Modifier.weight(1f)) {
-                        asset = if (asset == "EUR/USD OTC") "GBP/USD OTC" else "EUR/USD OTC"
-                    }
-                    SelectorBox("EXPIRY", expiry, Modifier.weight(1f)) {
-                        expiry = when (expiry) {
-                            "1 Minute" -> "2 Minutes"
-                            "2 Minutes" -> "5 Minutes"
-                            else -> "1 Minute"
-                        }
+                    ChoiceSelector(
+                        "ASSET", asset, availableAssets, Modifier.weight(1f)
+                    ) { asset = it }
+                    ChoiceSelector(
+                        "EXPIRY",
+                        "$expiry Minute${if (expiry == 1) "" else "s"}",
+                        availableExpiries.map { "$it Minute${if (it == 1) "" else "s"}" },
+                        Modifier.weight(1f)
+                    ) { selected ->
+                        expiry = selected.substringBefore(" ").toInt()
                     }
                 }
             }
         }
 
         item {
-            SectionHeading("SIGNAL PREVIEW", "Waiting for engine connection")
+            SectionHeading("SIGNAL PREVIEW", if (generating) "Analysing market data..." else "Live engine results")
             GlassPanel {
+                val resultColor = when (signalResult?.signal) {
+                    "BUY" -> Green
+                    "SELL" -> Red
+                    else -> Gold
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("NEXT SIGNAL", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-                        Text("WAIT", color = Gold, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
-                        Text("No signal generated", color = Muted, fontSize = 11.sp)
+                        Text("ENGINE SIGNAL", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                        Text(
+                            signalResult?.signal ?: "WAIT",
+                            color = if (signalResult == null) Gold else resultColor,
+                            fontSize = 34.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            when {
+                                generating -> "Waiting for Termux analysis..."
+                                signalResult != null -> "Analysis received from Termux"
+                                signalError.isNotBlank() -> signalError
+                                else -> "No signal generated yet"
+                            },
+                            color = if (signalError.isNotBlank()) Red else Muted,
+                            fontSize = 11.sp
+                        )
                     }
                     Box(
                         Modifier.size(76.dp).clip(CircleShape)
-                            .background(Blue.copy(alpha = 0.10f))
-                            .border(1.dp, Blue.copy(alpha = 0.35f), CircleShape),
+                            .background((if (signalResult == null) Blue else resultColor).copy(alpha = 0.10f))
+                            .border(1.dp, (if (signalResult == null) Blue else resultColor).copy(alpha = 0.35f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Default.HourglassTop, null, tint = Cyan, modifier = Modifier.size(34.dp))
+                        Icon(
+                            if (generating) Icons.Default.Sync else Icons.Default.Bolt,
+                            null,
+                            tint = if (signalResult == null) Cyan else resultColor,
+                            modifier = Modifier.size(34.dp)
+                        )
                     }
                 }
                 Spacer(Modifier.height(14.dp))
@@ -335,19 +396,64 @@ fun HomeScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     MiniInfo("STRATEGY", listOf("Original WCE", "Heiken Ashi", "SMC")[strategy])
                     MiniInfo("MARKET", if (market == 0) "LIVE" else "OTC")
-                    MiniInfo("EXPIRY", expiry)
+                    MiniInfo("EXPIRY", "$expiry min")
+                }
+                if (signalResult != null) {
+                    Spacer(Modifier.height(12.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        MiniInfo("STRENGTH", "${signalResult!!.strength}")
+                        MiniInfo("ASSET", signalResult!!.market)
+                    }
+                    if (signalResult!!.zoneWarning.isNotBlank() && signalResult!!.zoneWarning != "null") {
+                        Spacer(Modifier.height(8.dp))
+                        Text(signalResult!!.zoneWarning, color = Gold, fontSize = 11.sp)
+                    }
                 }
                 Spacer(Modifier.height(16.dp))
                 Button(
-                    onClick = {},
-                    enabled = false,
+                    onClick = {
+                        if (!generating) {
+                            generating = true
+                            signalError = ""
+                            signalResult = null
+                            signalScope.launch {
+                                try {
+                                    signalResult = SignalApi.generate(
+                                        context,
+                                        listOf("live", "ha", "smc")[strategy],
+                                        asset,
+                                        expiry
+                                    )
+                                } catch (e: Exception) {
+                                    signalError = e.message ?: "Signal request failed."
+                                } finally {
+                                    generating = false
+                                }
+                            }
+                        }
+                    },
+                    enabled = engineConnected && SecureKeyStore.isPaired(context) && !generating,
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(15.dp),
-                    colors = ButtonDefaults.buttonColors(disabledContainerColor = Blue.copy(alpha = 0.22f))
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Blue,
+                        disabledContainerColor = Blue.copy(alpha = 0.22f)
+                    )
                 ) {
-                    Icon(Icons.Default.Bolt, null)
+                    Icon(if (generating) Icons.Default.Sync else Icons.Default.Bolt, null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Generate Signal", fontWeight = FontWeight.Bold, color = Muted)
+                    Text(
+                        if (generating) "Analysing..." else "Generate Signal",
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+                if (!engineConnected) {
+                    Spacer(Modifier.height(7.dp))
+                    Text("Connect the Termux engine before generating a signal.", color = Muted, fontSize = 10.sp)
+                } else if (!SecureKeyStore.isPaired(context)) {
+                    Spacer(Modifier.height(7.dp))
+                    Text("Securely pair this app in Settings before generating signals.", color = Muted, fontSize = 10.sp)
                 }
             }
         }
@@ -433,6 +539,46 @@ fun SelectorBox(label: String, value: String, modifier: Modifier = Modifier, onC
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(value, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             Icon(Icons.Default.ExpandMore, null, tint = Cyan, modifier = Modifier.size(18.dp))
+        }
+    }
+}
+
+
+@Composable
+fun ChoiceSelector(
+    label: String,
+    value: String,
+    options: List<String>,
+    modifier: Modifier = Modifier,
+    onSelect: (String) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier) {
+        Column(
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(13.dp))
+                .background(Color.White.copy(alpha = 0.045f))
+                .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(13.dp))
+                .clickable { expanded = true }
+                .padding(12.dp)
+        ) {
+            Text(label, color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Spacer(Modifier.height(5.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(value, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Icon(Icons.Default.ExpandMore, null, tint = Cyan, modifier = Modifier.size(18.dp))
+            }
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(option) },
+                    onClick = {
+                        onSelect(option)
+                        expanded = false
+                    }
+                )
+            }
         }
     }
 }

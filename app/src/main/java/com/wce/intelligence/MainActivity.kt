@@ -686,6 +686,10 @@ fun JournalScreen() {
     var error by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("All") }
     var savingId by remember { mutableStateOf("") }
+    var deleteTargetId by remember { mutableStateOf("") }
+    var deleteAllWait by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
 
     fun refresh() {
         scope.launch {
@@ -702,6 +706,50 @@ fun JournalScreen() {
     }
 
     LaunchedEffect(Unit) { refresh() }
+
+    fun performWaitDeletion(signalId: String?) {
+        deleting = true
+        scope.launch {
+            try {
+                val removed = SignalApi.deleteWaitSignals(context, signalId)
+                records = SignalApi.loadJournal(context)
+                error = ""
+            } catch (e: Exception) {
+                error = e.message ?: "Could not delete WAIT signals."
+            } finally {
+                deleting = false
+                showDeleteConfirm = false
+                deleteTargetId = ""
+                deleteAllWait = false
+            }
+        }
+    }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { if (!deleting) showDeleteConfirm = false },
+            title = { Text(if (deleteAllWait) "Delete all WAIT signals?" else "Delete this WAIT signal?") },
+            text = {
+                Text(
+                    if (deleteAllWait)
+                        "This will permanently delete all signals whose direction is WAIT. BUY and SELL signals will be protected."
+                    else
+                        "This will permanently delete this WAIT-direction signal. BUY and SELL signals will be protected."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { performWaitDeletion(if (deleteAllWait) null else deleteTargetId) },
+                    enabled = !deleting
+                ) { Text(if (deleting) "Deleting..." else "Delete", color = Red) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }, enabled = !deleting) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
 
     val visibleRecords = records.filter {
         filter == "All" || it.strategy.equals(filter, ignoreCase = true)
@@ -727,6 +775,16 @@ fun JournalScreen() {
                     TextButton(onClick = { refresh() }, enabled = !loading) {
                         Icon(Icons.Default.Refresh, null, tint = Cyan)
                         Text("Refresh", color = Cyan)
+                    }
+                    val waitCount = records.count { it.direction.equals("WAIT", ignoreCase = true) }
+                    if (waitCount > 0) {
+                        TextButton(
+                            onClick = { deleteAllWait = true; showDeleteConfirm = true },
+                            enabled = !deleting
+                        ) {
+                            Icon(Icons.Default.Delete, null, tint = Red)
+                            Text("Delete all WAIT ($waitCount)", color = Red)
+                        }
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -767,6 +825,19 @@ fun JournalScreen() {
                         else -> Gold
                     }
                     Text(record.outcome ?: record.status, color = resultColor, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    if (record.direction.equals("WAIT", ignoreCase = true)) {
+                        TextButton(
+                            onClick = {
+                                deleteTargetId = record.signalId
+                                deleteAllWait = false
+                                showDeleteConfirm = true
+                            },
+                            enabled = !deleting
+                        ) {
+                            Icon(Icons.Default.Delete, null, tint = Red)
+                            Text("Delete", color = Red, fontSize = 11.sp)
+                        }
+                    }
                 }
                 if (record.outcome == null && record.direction != "WAIT") {
                     Text("Record your actual trade result", color = Muted, fontSize = 11.sp)

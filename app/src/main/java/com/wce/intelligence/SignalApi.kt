@@ -196,4 +196,43 @@ object SignalApi {
             connection?.disconnect()
         }
     }
+
+
+    suspend fun deleteWaitSignals(context: Context, signalId: String? = null): Int =
+        withContext(Dispatchers.IO) {
+            val key = SecureKeyStore.load(context)
+                ?: throw IllegalStateException("Secure pairing required. Pair the app in Settings.")
+
+            var connection: HttpURLConnection? = null
+            try {
+                connection = URL("http://127.0.0.1:8765/api/journal/delete-wait")
+                    .openConnection() as HttpURLConnection
+                connection.requestMethod = "POST"
+                connection.doOutput = true
+                connection.connectTimeout = 10000
+                connection.readTimeout = 20000
+                connection.setRequestProperty("X-WCE-App-Key", key)
+                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+
+                val request = JSONObject()
+                if (signalId != null) request.put("signal_id", signalId)
+
+                connection.outputStream.use {
+                    it.write(request.toString().toByteArray(Charsets.UTF_8))
+                }
+
+                val code = connection.responseCode
+                val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+
+                if (code !in 200..299) {
+                    throw IllegalStateException(JSONObject(body).optString("error", "Could not delete WAIT signals (HTTP $code)."))
+                }
+
+                JSONObject(body).optInt("deleted", 0)
+            } finally {
+                connection?.disconnect()
+            }
+        }
+
 }

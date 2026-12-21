@@ -35,14 +35,14 @@ import java.net.HttpURLConnection
 import java.net.URL
 import org.json.JSONObject
 
-private val Navy = Color(0xFF061222)
-private val Blue = Color(0xFF318BFF)
-private val Cyan = Color(0xFF55D9FF)
-private val Green = Color(0xFF20D69A)
-private val Red = Color(0xFFFF5268)
-private val Gold = Color(0xFFD9B76E)
-private val Glass = Color(0xFF142B43)
-private val Muted = Color(0xFF91A8C1)
+val Navy = Color(0xFF061222)
+val Blue = Color(0xFF318BFF)
+val Cyan = Color(0xFF55D9FF)
+val Green = Color(0xFF20D69A)
+val Red = Color(0xFFFF5268)
+val Gold = Color(0xFFD9B76E)
+val Glass = Color(0xFF142B43)
+val Muted = Color(0xFF91A8C1)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -164,7 +164,7 @@ fun WceApp() {
                         1 -> PlaceholderScreen("Market Charts", "Live chart workspace and market structure tools.")
                         2 -> PlaceholderScreen("Intelligence Analytics", "Performance insights, strategy comparisons and signal statistics.")
                         3 -> PlaceholderScreen("Permanent Journal", "Your trading history, results and performance records.")
-                        else -> PlaceholderScreen("System Settings", "Connection, security, preferences and system monitoring.")
+                        else -> PairingScreen()
                     }
                 }
             }

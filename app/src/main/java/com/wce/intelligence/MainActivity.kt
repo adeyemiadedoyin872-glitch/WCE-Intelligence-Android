@@ -10,6 +10,9 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -58,6 +61,7 @@ class MainActivity : ComponentActivity() {
 fun WceApp() {
     var page by remember { mutableIntStateOf(0) }
     var strategy by remember { mutableIntStateOf(0) }
+    var latestSignal by remember { mutableStateOf<WceSignalResult?>(null) }
     var market by remember { mutableIntStateOf(1) }
     var engineConnected by remember { mutableStateOf(false) }
     var engineChecking by remember { mutableStateOf(false) }
@@ -160,9 +164,10 @@ fun WceApp() {
                         0 -> HomeScreen(
                             strategy, { strategy = it },
                             market, { market = it },
-                            engineConnected, engineChecking, engineStatus, connectToEngine
+                            engineConnected, engineChecking, engineStatus, connectToEngine,
+                            { latestSignal = it }
                         )
-                        1 -> PlaceholderScreen("Market Charts", "Live chart workspace and market structure tools.")
+                        1 -> ChartScreen(latestSignal)
                         2 -> PlaceholderScreen("Intelligence Analytics", "Performance insights, strategy comparisons and signal statistics.")
                         3 -> PlaceholderScreen("Permanent Journal", "Your trading history, results and performance records.")
                         else -> PairingScreen()
@@ -182,7 +187,8 @@ fun HomeScreen(
     engineConnected: Boolean,
     engineChecking: Boolean,
     engineStatus: String,
-    onConnect: () -> Unit
+    onConnect: () -> Unit,
+    onSignalResult: (WceSignalResult) -> Unit
 ) {
     val context = LocalContext.current
     val signalScope = rememberCoroutineScope()
@@ -453,12 +459,14 @@ fun HomeScreen(
                             signalResult = null
                             signalScope.launch {
                                 try {
-                                    signalResult = SignalApi.generate(
+                                    val generated = SignalApi.generate(
                                         context,
                                         listOf("live", "ha", "smc")[strategy],
                                         asset,
                                         expiry
                                     )
+                                    signalResult = generated
+                                    onSignalResult(generated)
                                 } catch (e: Exception) {
                                     signalError = e.message ?: "Signal request failed."
                                 } finally {
@@ -656,6 +664,131 @@ fun PlaceholderScreen(title: String, description: String) {
             Text(description, color = Muted, fontSize = 13.sp)
             Spacer(Modifier.height(17.dp))
             Text("Under development", color = Blue, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+
+private data class ChartCandle(
+    val open: Double,
+    val high: Double,
+    val low: Double,
+    val close: Double
+)
+
+@Composable
+fun ChartScreen(result: WceSignalResult?) {
+    val candles = remember(result) {
+        buildList {
+            val array = result?.candles
+            if (array != null) {
+                for (i in 0 until array.length()) {
+                    val item = array.optJSONObject(i) ?: continue
+                    add(
+                        ChartCandle(
+                            item.optDouble("open"),
+                            item.optDouble("high"),
+                            item.optDouble("low"),
+                            item.optDouble("close")
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            Text("WCE INTELLIGENCE", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            Text("Market Charts", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+            Text("Candlestick data from your Termux engine", color = Muted, fontSize = 12.sp)
+        }
+
+        item {
+            GlassPanel {
+                if (result == null || candles.isEmpty()) {
+                    Icon(Icons.Default.ShowChart, null, tint = Cyan, modifier = Modifier.size(38.dp))
+                    Spacer(Modifier.height(12.dp))
+                    Text("CHART AWAITING DATA", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("Generate a signal on Home to load real market candles here.", color = Muted, fontSize = 12.sp)
+                } else {
+                    Text(result.market, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text("${result.strategy}  •  ${result.expiry}-minute analysis  •  ${candles.size} candles", color = Muted, fontSize = 11.sp)
+                    Spacer(Modifier.height(14.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("LATEST SIGNAL", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            result.signal,
+                            color = when (result.signal) {
+                                "BUY" -> Green
+                                "SELL" -> Red
+                                else -> Gold
+                            },
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 16.sp
+                        )
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Canvas(
+                        Modifier.fillMaxWidth()
+                            .height(290.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF091827))
+                            .padding(8.dp)
+                    ) {
+                        val minPrice = candles.minOf { it.low }
+                        val maxPrice = candles.maxOf { it.high }
+                        val range = (maxPrice - minPrice).coerceAtLeast(0.0000001)
+                        val slot = size.width / candles.size
+                        val bodyWidth = (slot * 0.58f).coerceAtLeast(2f)
+
+                        fun y(price: Double): Float =
+                            size.height - (((price - minPrice) / range).toFloat() * size.height)
+
+                        for (line in 0..4) {
+                            val yy = size.height * line / 4f
+                            drawLine(
+                                Color.White.copy(alpha = 0.09f),
+                                Offset(0f, yy),
+                                Offset(size.width, yy),
+                                strokeWidth = 1f
+                            )
+                        }
+
+                        candles.forEachIndexed { index, candle ->
+                            val x = slot * index + slot / 2f
+                            val bullish = candle.close >= candle.open
+                            val candleColor = if (bullish) Green else Red
+                            val highY = y(candle.high)
+                            val lowY = y(candle.low)
+                            val openY = y(candle.open)
+                            val closeY = y(candle.close)
+
+                            drawLine(
+                                candleColor,
+                                Offset(x, highY),
+                                Offset(x, lowY),
+                                strokeWidth = 1.5f
+                            )
+
+                            val top = minOf(openY, closeY)
+                            val height = (kotlin.math.abs(closeY - openY)).coerceAtLeast(2f)
+                            drawRect(
+                                candleColor,
+                                Offset(x - bodyWidth / 2f, top),
+                                Size(bodyWidth, height)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text("Green = bullish  •  Red = bearish", color = Muted, fontSize = 10.sp)
+                }
+            }
         }
     }
 }

@@ -211,7 +211,11 @@ fun HomeScreen(
         "NZD/USD OTC", "CAD/JPY OTC", "NZD/JPY OTC", "CHF/JPY OTC",
         "CAD/CHF OTC", "USD/RUB OTC", "EUR/RUB OTC", "EUR/HUF OTC",
         "CHF/NOK OTC", "GOLD OTC", "SILVER OTC", "US OIL OTC",
-        "UK BRENT OTC", "USD/BRL OTC"
+        "UK BRENT OTC", "USD/BRL OTC", "USD/INR OTC", "USD/PKR OTC",
+        "USD/MXN OTC", "USD/IDR OTC", "USD/PHP OTC", "USD/EGP OTC",
+        "USD/ARS OTC", "USD/BDT OTC", "USD/DZD OTC", "USD/THB OTC",
+        "USD/VND OTC", "USD/MYR OTC", "USD/SGD OTC", "USD/CNH OTC",
+        "USD/COP OTC", "USD/CLP OTC"
     )
     val availableAssets = if (market == 0) liveAssets else otcAssets
     val availableExpiries = if (market == 0 && strategy != 2) listOf(2, 5) else listOf(1, 2, 5)

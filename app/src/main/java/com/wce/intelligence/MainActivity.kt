@@ -168,8 +168,8 @@ fun WceApp() {
                             { latestSignal = it }
                         )
                         1 -> ChartScreen(latestSignal)
-                        2 -> PlaceholderScreen("Intelligence Analytics", "Performance insights, strategy comparisons and signal statistics.")
-                        3 -> PlaceholderScreen("Permanent Journal", "Your trading history, results and performance records.")
+                        2 -> AnalyticsScreen()
+                        3 -> JournalScreen()
                         else -> PairingScreen()
                     }
                 }
@@ -527,9 +527,12 @@ fun HomeScreen(
 }
 
 @Composable
-fun GlassPanel(content: @Composable ColumnScope.() -> Unit) {
+fun GlassPanel(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .shadow(18.dp, RoundedCornerShape(23.dp))
             .clip(RoundedCornerShape(23.dp))
@@ -668,6 +671,267 @@ fun PlaceholderScreen(title: String, description: String) {
     }
 }
 
+
+
+@Composable
+fun JournalScreen() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var records by remember { mutableStateOf<List<WceJournalRecord>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf("All") }
+    var savingId by remember { mutableStateOf("") }
+
+    fun refresh() {
+        scope.launch {
+            loading = true
+            error = ""
+            try {
+                records = SignalApi.loadJournal(context)
+            } catch (e: Exception) {
+                error = e.message ?: "Could not load journal."
+            } finally {
+                loading = false
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) { refresh() }
+
+    val visibleRecords = records.filter {
+        filter == "All" || it.strategy.equals(filter, ignoreCase = true)
+    }.reversed()
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            Text("WCE INTELLIGENCE", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            Text("Permanent Journal", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+            Text("Your signals. Your decisions. Your permanent record.", color = Muted, fontSize = 12.sp)
+        }
+        item {
+            GlassPanel {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("SAVED SIGNALS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("${records.size}", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                    }
+                    TextButton(onClick = { refresh() }, enabled = !loading) {
+                        Icon(Icons.Default.Refresh, null, tint = Cyan)
+                        Text("Refresh", color = Cyan)
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    listOf("All", "Original WCE", "Heiken Ashi WCE", "SMC").forEach { option ->
+                        SelectChip(option, filter == option) { filter = option }
+                    }
+                }
+            }
+        }
+        if (loading) {
+            item { GlassPanel { CircularProgressIndicator(color = Cyan); Text("Loading your journal...", color = Muted) } }
+        }
+        if (error.isNotBlank()) {
+            item { GlassPanel { Text(error, color = Red); Text("Check that Termux is running and the app is paired.", color = Muted, fontSize = 11.sp) } }
+        }
+        if (!loading && error.isBlank() && visibleRecords.isEmpty()) {
+            item {
+                GlassPanel {
+                    Icon(Icons.Default.MenuBook, null, tint = Cyan, modifier = Modifier.size(34.dp))
+                    Text("No journal records yet", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("Generate signals from Home. They will appear here automatically.", color = Muted, fontSize = 12.sp)
+                }
+            }
+        }
+        items(visibleRecords.size) { index ->
+            val record = visibleRecords[index]
+            GlassPanel {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(record.strategy, color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(record.market, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text("${record.direction}  •  ${record.expiry} min  •  Strength ${record.strength}%", color = Muted, fontSize = 11.sp)
+                    }
+                    val resultColor = when (record.outcome ?: record.status) {
+                        "WIN" -> Green
+                        "LOSS" -> Red
+                        "WAIT" -> Muted
+                        else -> Gold
+                    }
+                    Text(record.outcome ?: record.status, color = resultColor, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+                if (record.outcome == null && record.direction != "WAIT") {
+                    Text("Record your actual trade result", color = Muted, fontSize = 11.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = {
+                                savingId = record.signalId
+                                scope.launch {
+                                    try {
+                                        SignalApi.saveManualResult(context, record.signalId, "WIN")
+                                        records = records.map {
+                                            if (it.signalId == record.signalId) it.copy(outcome = "WIN", status = "WIN") else it
+                                        }
+                                    } catch (e: Exception) { error = e.message ?: "Could not save result." }
+                                    savingId = ""
+                                }
+                            },
+                            enabled = savingId != record.signalId,
+                            colors = ButtonDefaults.buttonColors(containerColor = Green)
+                        ) { Text("WIN", color = Navy) }
+                        Button(
+                            onClick = {
+                                savingId = record.signalId
+                                scope.launch {
+                                    try {
+                                        SignalApi.saveManualResult(context, record.signalId, "LOSS")
+                                        records = records.map {
+                                            if (it.signalId == record.signalId) it.copy(outcome = "LOSS", status = "LOSS") else it
+                                        }
+                                    } catch (e: Exception) { error = e.message ?: "Could not save result." }
+                                    savingId = ""
+                                }
+                            },
+                            enabled = savingId != record.signalId,
+                            colors = ButtonDefaults.buttonColors(containerColor = Red)
+                        ) { Text("LOSS", color = Color.White) }
+                        OutlinedButton(
+                            onClick = {
+                                savingId = record.signalId
+                                scope.launch {
+                                    try {
+                                        SignalApi.saveManualResult(context, record.signalId, "WAIT")
+                                        records = records.map {
+                                            if (it.signalId == record.signalId) it.copy(outcome = "WAIT", status = "WAIT") else it
+                                        }
+                                    } catch (e: Exception) { error = e.message ?: "Could not save result." }
+                                    savingId = ""
+                                }
+                            },
+                            enabled = savingId != record.signalId
+                        ) { Text("WAIT", color = Muted) }
+                    }
+                    if (savingId == record.signalId) {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Cyan)
+                    }
+                }
+                Text(
+                    "Signal ID: ${record.signalId}",
+                    color = Muted,
+                    fontSize = 8.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun AnalyticsScreen() {
+    val context = LocalContext.current
+    var records by remember { mutableStateOf<List<WceJournalRecord>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf("") }
+
+    LaunchedEffect(Unit) {
+        try {
+            records = SignalApi.loadJournal(context)
+        } catch (e: Exception) {
+            error = e.message ?: "Could not load analytics."
+        } finally {
+            loading = false
+        }
+    }
+
+    val wins = records.count { it.outcome == "WIN" }
+    val losses = records.count { it.outcome == "LOSS" }
+    val waits = records.count { it.outcome == "WAIT" }
+    val pending = records.count { it.status == "PENDING" && it.outcome == null }
+    val completed = wins + losses
+    val rate = if (completed > 0) wins * 100.0 / completed else 0.0
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            Text("WCE INTELLIGENCE", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            Text("Intelligence Analytics", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+            Text("Performance from manually confirmed results", color = Muted, fontSize = 12.sp)
+        }
+        if (loading) {
+            item { GlassPanel { CircularProgressIndicator(color = Cyan); Text("Calculating performance...", color = Muted) } }
+        } else if (error.isNotBlank()) {
+            item { GlassPanel { Text(error, color = Red); Text("Check Termux and secure pairing.", color = Muted, fontSize = 11.sp) } }
+        } else {
+            item {
+                GlassPanel {
+                    Text("ALL-TIME WIN RATE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("${"%.2f".format(java.util.Locale.US, rate)}%", color = Cyan, fontSize = 38.sp, fontWeight = FontWeight.Bold)
+                    Text("$completed completed decisions • WAIT excluded", color = Muted, fontSize = 11.sp)
+                }
+            }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GlassPanel(Modifier.weight(1f)) {
+                        Text("WINS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("$wins", color = Green, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                    }
+                    GlassPanel(Modifier.weight(1f)) {
+                        Text("LOSSES", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("$losses", color = Red, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GlassPanel(Modifier.weight(1f)) {
+                        Text("PENDING", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("$pending", color = Gold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    }
+                    GlassPanel(Modifier.weight(1f)) {
+                        Text("WAIT", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("$waits", color = Muted, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            item {
+                GlassPanel {
+                    Text("STRATEGY PERFORMANCE", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    listOf("Original WCE", "Heiken Ashi WCE", "SMC").forEach { name ->
+                        val subset = records.filter { it.strategy == name }
+                        val w = subset.count { it.outcome == "WIN" }
+                        val l = subset.count { it.outcome == "LOSS" }
+                        val total = w + l
+                        val percent = if (total > 0) w * 100.0 / total else 0.0
+                        Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
+                            Row {
+                                Text(name, color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                Text("${"%.1f".format(java.util.Locale.US, percent)}%  ($w W / $l L)", color = Cyan, fontSize = 11.sp)
+                            }
+                            LinearProgressIndicator(
+                                progress = { if (total > 0) (w.toFloat() / total).coerceIn(0f, 1f) else 0f },
+                                modifier = Modifier.fillMaxWidth().padding(top = 5.dp),
+                                color = Blue,
+                                trackColor = Color.White.copy(alpha = 0.10f)
+                            )
+                        }
+                    }
+                }
+            }
+            item {
+                GlassPanel {
+                    Text("PERFORMANCE ACCOUNTING", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Only results you manually confirm count toward the win rate. Profit and loss amounts will be added when stake and payout details are configured.", color = Muted, fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
 
 private data class ChartCandle(
     val open: Double,

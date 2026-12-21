@@ -408,6 +408,41 @@ fun HomeScreen(
                         Spacer(Modifier.height(8.dp))
                         Text(signalResult!!.zoneWarning, color = Gold, fontSize = 11.sp)
                     }
+                    if (strategy == 2) {
+                        val smc = signalResult!!.details
+                        Spacer(Modifier.height(14.dp))
+                        HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+                        Spacer(Modifier.height(12.dp))
+                        Text("SMART MONEY ANALYSIS", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
+                        Spacer(Modifier.height(10.dp))
+                        Text("MARKET STRUCTURE", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text(smc.optString("market_structure", "Unavailable"), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(9.dp))
+                        Text("MARKET BIAS", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text(smc.optString("bias", "NEUTRAL"), color = when (smc.optString("bias")) {
+                            "BULLISH" -> Green
+                            "BEARISH" -> Red
+                            else -> Gold
+                        }, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(9.dp))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            MiniInfo("BULLISH SCORE", smc.optInt("bullish_score", 0).toString())
+                            MiniInfo("BEARISH SCORE", smc.optInt("bearish_score", 0).toString())
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Text("ZONE BEHAVIOUR", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text(smc.optString("zone_behavior", "Unconfirmed"), color = Gold, fontSize = 12.sp)
+                        Spacer(Modifier.height(10.dp))
+                        Text("DETECTED EVENTS", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        val events = smc.optJSONArray("events")
+                        if (events == null || events.length() == 0) {
+                            Text("No confirmed SMC events", color = Muted, fontSize = 11.sp)
+                        } else {
+                            for (i in 0 until events.length()) {
+                                Text("• ${events.optString(i)}", color = Color.White, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+                            }
+                        }
+                    }
                 }
                 Spacer(Modifier.height(16.dp))
                 Button(

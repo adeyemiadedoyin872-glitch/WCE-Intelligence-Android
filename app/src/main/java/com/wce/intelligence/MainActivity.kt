@@ -1222,6 +1222,26 @@ private data class ChartCandle(
 )
 
 @Composable
+private fun ChartIndicator(
+    label: String,
+    value: String,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(13.dp))
+            .background(Color.White.copy(alpha = 0.045f))
+            .border(1.dp, Color.White.copy(alpha = 0.09f), RoundedCornerShape(13.dp))
+            .padding(11.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Text(label, color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        Text(value, color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
 fun ChartScreen(result: WceSignalResult?) {
     val candles = remember(result) {
         buildList {
@@ -1242,6 +1262,14 @@ fun ChartScreen(result: WceSignalResult?) {
         }
     }
 
+    val details = result?.details
+    val isSmc = result?.strategy?.contains("SMC", ignoreCase = true) == true
+
+    fun reading(key: String): String {
+        val value = details?.optDouble(key, Double.NaN) ?: Double.NaN
+        return if (value.isFinite()) String.format("%.5f", value) else "N/A"
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(18.dp),
@@ -1250,7 +1278,7 @@ fun ChartScreen(result: WceSignalResult?) {
         item {
             Text("WCE INTELLIGENCE", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
             Text("Market Charts", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-            Text("Candlestick data from your Termux engine", color = Muted, fontSize = 12.sp)
+            Text("Live market structure and indicator readings", color = Muted, fontSize = 12.sp)
         }
 
         item {
@@ -1261,12 +1289,11 @@ fun ChartScreen(result: WceSignalResult?) {
                     Text("CHART AWAITING DATA", color = Color.White, fontWeight = FontWeight.Bold)
                     Text("Generate a signal on Home to load real market candles here.", color = Muted, fontSize = 12.sp)
                 } else {
-                    Text(result.market, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    Text("${result.strategy}  •  ${result.expiry}-minute analysis  •  ${candles.size} candles", color = Muted, fontSize = 11.sp)
-                    Spacer(Modifier.height(14.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("LATEST SIGNAL", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.weight(1f))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(result.market, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Text("${result.strategy}  •  ${result.expiry}-minute analysis", color = Muted, fontSize = 11.sp)
+                        }
                         Text(
                             result.signal,
                             color = when (result.signal) {
@@ -1275,22 +1302,41 @@ fun ChartScreen(result: WceSignalResult?) {
                                 else -> Gold
                             },
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 16.sp
+                            fontSize = 17.sp
                         )
                     }
+
                     Spacer(Modifier.height(12.dp))
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("MARKET CANDLES", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                        Spacer(Modifier.weight(1f))
+                        Text("${candles.size} candles", color = Muted, fontSize = 10.sp)
+                    }
+
+                    Spacer(Modifier.height(8.dp))
+
                     Canvas(
                         Modifier.fillMaxWidth()
-                            .height(290.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFF091827))
-                            .padding(8.dp)
+                            .height(270.dp)
+                            .clip(RoundedCornerShape(15.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(
+                                        Color(0xFF102B45),
+                                        Color(0xFF081725),
+                                        Color(0xFF102238)
+                                    )
+                                )
+                            )
+                            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(15.dp))
+                            .padding(10.dp)
                     ) {
                         val minPrice = candles.minOf { it.low }
                         val maxPrice = candles.maxOf { it.high }
                         val range = (maxPrice - minPrice).coerceAtLeast(0.0000001)
                         val slot = size.width / candles.size
-                        val bodyWidth = (slot * 0.58f).coerceAtLeast(2f)
+                        val bodyWidth = (slot * 0.58f).coerceIn(2f, 12f)
 
                         fun y(price: Double): Float =
                             size.height - (((price - minPrice) / range).toFloat() * size.height)
@@ -1298,11 +1344,23 @@ fun ChartScreen(result: WceSignalResult?) {
                         for (line in 0..4) {
                             val yy = size.height * line / 4f
                             drawLine(
-                                Color.White.copy(alpha = 0.09f),
+                                Color.White.copy(alpha = 0.11f),
                                 Offset(0f, yy),
                                 Offset(size.width, yy),
                                 strokeWidth = 1f
                             )
+                        }
+
+                        val fast = details?.optDouble("fast", Double.NaN) ?: Double.NaN
+                        val slow = details?.optDouble("slow", Double.NaN) ?: Double.NaN
+
+                        if (fast.isFinite() && fast in minPrice..maxPrice) {
+                            val yy = y(fast)
+                            drawLine(Blue, Offset(0f, yy), Offset(size.width, yy), 2f)
+                        }
+                        if (slow.isFinite() && slow in minPrice..maxPrice) {
+                            val yy = y(slow)
+                            drawLine(Color.White.copy(alpha = 0.85f), Offset(0f, yy), Offset(size.width, yy), 1.5f)
                         }
 
                         candles.forEachIndexed { index, candle ->
@@ -1322,22 +1380,126 @@ fun ChartScreen(result: WceSignalResult?) {
                             )
 
                             val top = minOf(openY, closeY)
-                            val height = (kotlin.math.abs(closeY - openY)).coerceAtLeast(2f)
+                            val bodyHeight = (kotlin.math.abs(closeY - openY)).coerceAtLeast(2f)
                             drawRect(
                                 candleColor,
                                 Offset(x - bodyWidth / 2f, top),
-                                Size(bodyWidth, height)
+                                Size(bodyWidth, bodyHeight)
                             )
                         }
                     }
+
+                    Spacer(Modifier.height(8.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(7.dp).clip(CircleShape).background(Green))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Bullish", color = Muted, fontSize = 9.sp)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(7.dp).clip(CircleShape).background(Red))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Bearish", color = Muted, fontSize = 9.sp)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(7.dp).clip(CircleShape).background(Blue))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Fast MA", color = Muted, fontSize = 9.sp)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(7.dp).clip(CircleShape).background(Color.White))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Slow MA", color = Muted, fontSize = 9.sp)
+                        }
+                    }
+
+                    Spacer(Modifier.height(17.dp))
+                    Divider(color = Color.White.copy(alpha = 0.10f))
+                    Spacer(Modifier.height(13.dp))
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("TECHNICAL INDICATORS", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                        Spacer(Modifier.weight(1f))
+                        Text("ENGINE DATA", color = Muted, fontSize = 9.sp)
+                    }
+
                     Spacer(Modifier.height(10.dp))
-                    Text("Green = bullish  •  Red = bearish", color = Muted, fontSize = 10.sp)
+
+                    if (isSmc) {
+                        ChartIndicator(
+                            "MARKET BIAS",
+                            details?.optString("bias", "N/A") ?: "N/A",
+                            Blue,
+                            Modifier.fillMaxWidth()
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ChartIndicator(
+                                "BULLISH SCORE",
+                                details?.optString("bullish_score", "N/A") ?: "N/A",
+                                Green,
+                                Modifier.weight(1f)
+                            )
+                            ChartIndicator(
+                                "BEARISH SCORE",
+                                details?.optString("bearish_score", "N/A") ?: "N/A",
+                                Red,
+                                Modifier.weight(1f)
+                            )
+                        }
+                        ChartIndicator(
+                            "MARKET STRUCTURE",
+                            details?.optString("market_structure", "N/A") ?: "N/A",
+                            Color.White,
+                            Modifier.fillMaxWidth()
+                        )
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ChartIndicator("FAST MA · 5", reading("fast"), Blue, Modifier.weight(1f))
+                            ChartIndicator("SLOW MA · 20", reading("slow"), Color.White, Modifier.weight(1f))
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ChartIndicator("STOCHASTIC · 14", reading("stoch"), Gold, Modifier.weight(1f))
+                            ChartIndicator("MACD", reading("macd"), if ((details?.optDouble("macd", 0.0) ?: 0.0) >= (details?.optDouble("macd_signal", 0.0) ?: 0.0)) Green else Red, Modifier.weight(1f))
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ChartIndicator("MACD SIGNAL", reading("macd_signal"), Cyan, Modifier.weight(1f))
+                            if (result.strategy.contains("Heiken", ignoreCase = true)) {
+                                ChartIndicator(
+                                    "HEIKEN ASHI",
+                                    details?.optString("heiken_ashi", "N/A") ?: "N/A",
+                                    when (details?.optString("heiken_ashi")) {
+                                        "BULLISH" -> Green
+                                        "BEARISH" -> Red
+                                        else -> Gold
+                                    },
+                                    Modifier.weight(1f)
+                                )
+                            } else {
+                                ChartIndicator("WCE SIGNAL", result.signal, when (result.signal) {
+                                    "BUY" -> Green
+                                    "SELL" -> Red
+                                    else -> Gold
+                                }, Modifier.weight(1f))
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "Indicator values are supplied by the WCE engine. They are readings, not win-probability predictions.",
+                        color = Muted,
+                        fontSize = 10.sp
+                    )
                 }
             }
         }
     }
 }
-
 fun marketPairSearchText(pair: String): String {
     val names = mapOf(
         "EUR" to "Euro", "USD" to "US Dollar American Dollar",

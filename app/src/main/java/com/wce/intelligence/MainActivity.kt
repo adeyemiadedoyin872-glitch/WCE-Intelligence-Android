@@ -1337,7 +1337,7 @@ fun ChartScreen(result: WceSignalResult?) {
         }
     }
 }
-\n
+
 fun marketPairSearchText(pair: String): String {
     val names = mapOf(
         "EUR" to "Euro", "USD" to "US Dollar American Dollar",

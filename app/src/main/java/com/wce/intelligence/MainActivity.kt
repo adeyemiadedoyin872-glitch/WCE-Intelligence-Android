@@ -15,6 +15,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -343,9 +344,15 @@ fun HomeScreen(
                 }
                 Spacer(Modifier.height(17.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ChoiceSelector(
-                        "ASSET", asset, availableAssets, Modifier.weight(1f)
-                    ) { asset = it }
+                    WceMarketSelector(
+                        asset = asset,
+                        market = market,
+                        liveAssets = liveAssets,
+                        otcAssets = otcAssets,
+                        modifier = Modifier.weight(1f),
+                        onMarketChange = onMarket,
+                        onAssetSelect = { asset = it }
+                    )
                     ChoiceSelector(
                         "EXPIRY",
                         "$expiry Minute${if (expiry == 1) "" else "s"}",
@@ -631,6 +638,205 @@ fun ChoiceSelector(
             }
         }
     }
+}
+
+
+@Composable
+fun WceMarketSelector(
+    asset: String,
+    market: Int,
+    liveAssets: List<String>,
+    otcAssets: List<String>,
+    modifier: Modifier = Modifier,
+    onMarketChange: (Int) -> Unit,
+    onAssetSelect: (String) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    var activeMarket by remember { mutableIntStateOf(market) }
+    var search by remember { mutableStateOf("") }
+    val favourites = remember { mutableStateListOf<String>() }
+
+    val options = if (activeMarket == 0) liveAssets else otcAssets
+    val filtered = options
+        .filter { marketPairSearchText(it).contains(search.trim(), ignoreCase = true) }
+        .sortedByDescending { it in favourites }
+
+    Column(
+        modifier
+            .clip(RoundedCornerShape(13.dp))
+            .background(Color.White.copy(alpha = 0.045f))
+            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(13.dp))
+            .clickable {
+                activeMarket = market
+                search = ""
+                expanded = true
+            }
+            .padding(12.dp)
+    ) {
+        Text("ASSET", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Spacer(Modifier.height(5.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(asset, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Icon(Icons.Default.ExpandMore, null, tint = Cyan, modifier = Modifier.size(18.dp))
+        }
+    }
+
+    if (expanded) {
+        AlertDialog(
+            onDismissRequest = { expanded = false },
+            containerColor = Color(0xFF10263D),
+            titleContentColor = Color.White,
+            textContentColor = Muted,
+            title = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Select Market", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color.White)
+
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.White.copy(alpha = 0.045f))
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        listOf("LIVE", "OTC").forEachIndexed { index, label ->
+                            Box(
+                                Modifier.weight(1f)
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .background(if (activeMarket == index) Blue.copy(alpha = 0.30f) else Color.Transparent)
+                                    .clickable { activeMarket = index; search = "" }
+                                    .padding(vertical = 11.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    label,
+                                    color = if (activeMarket == index) Color.White else Muted,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = search,
+                        onValueChange = { search = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        placeholder = { Text("Search currency or pair...", color = Muted) },
+                        leadingIcon = { Icon(Icons.Default.Search, null, tint = Cyan) },
+                        trailingIcon = {
+                            if (search.isNotEmpty()) {
+                                IconButton(onClick = { search = "" }) {
+                                    Icon(Icons.Default.Close, "Clear search", tint = Muted)
+                                }
+                            }
+                        },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            focusedBorderColor = Cyan,
+                            unfocusedBorderColor = Color.White.copy(alpha = 0.15f),
+                            cursorColor = Cyan
+                        )
+                    )
+                }
+            },
+            text = {
+                Column {
+                    Text(
+                        "${filtered.size} pairs available",
+                        color = Muted,
+                        fontSize = 10.sp
+                    )
+                    Spacer(Modifier.height(8.dp))
+
+                    if (filtered.isEmpty()) {
+                        Box(
+                            Modifier.fillMaxWidth().height(120.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("No matching pairs found", color = Muted, fontSize = 13.sp)
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 340.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            items(filtered, key = { it }) { pair ->
+                                val selected = pair == asset
+                                Row(
+                                    Modifier.fillMaxWidth()
+                                        .clip(RoundedCornerShape(11.dp))
+                                        .background(
+                                            if (selected) Blue.copy(alpha = 0.18f)
+                                            else Color.White.copy(alpha = 0.035f)
+                                        )
+                                        .clickable {
+                                            onMarketChange(activeMarket)
+                                            onAssetSelect(pair)
+                                            expanded = false
+                                        }
+                                        .padding(horizontal = 11.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        marketPairFlags(pair),
+                                        fontSize = 19.sp,
+                                        modifier = Modifier.width(55.dp)
+                                    )
+                                    Text(
+                                        pair,
+                                        color = if (selected) Cyan else Color.White,
+                                        fontSize = 13.sp,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    IconButton(
+                                        onClick = {
+                                            if (pair in favourites) favourites.remove(pair)
+                                            else favourites.add(pair)
+                                        }
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Star,
+                                            contentDescription = "Toggle favourite",
+                                            tint = if (pair in favourites) Gold else Muted.copy(alpha = 0.45f),
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    }
+                                    if (selected) {
+                                        Icon(Icons.Default.CheckCircle, null, tint = Green, modifier = Modifier.size(18.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { expanded = false }) {
+                    Text("CLOSE", color = Cyan)
+                }
+            }
+        )
+    }
+}
+
+fun marketPairFlags(pair: String): String {
+    val flags = mapOf(
+        "EUR" to "🇪🇺", "USD" to "🇺🇸", "GBP" to "🇬🇧",
+        "JPY" to "🇯🇵", "AUD" to "🇦🇺", "CAD" to "🇨🇦",
+        "CHF" to "🇨🇭", "NZD" to "🇳🇿", "RUB" to "🇷🇺",
+        "HUF" to "🇭🇺", "NOK" to "🇳🇴", "BRL" to "🇧🇷",
+        "INR" to "🇮🇳", "PKR" to "🇵🇰", "MXN" to "🇲🇽",
+        "IDR" to "🇮🇩", "PHP" to "🇵🇭", "EGP" to "🇪🇬",
+        "ARS" to "🇦🇷", "BDT" to "🇧🇩", "DZD" to "🇩🇿",
+        "THB" to "🇹🇭", "VND" to "🇻🇳", "MYR" to "🇲🇾",
+        "SGD" to "🇸🇬", "CNH" to "🇨🇳", "COP" to "🇨🇴",
+        "CLP" to "🇨🇱"
+    )
+    val currencies = pair.removeSuffix(" OTC").split("/")
+    return currencies.joinToString(" ") { flags[it] ?: "🌐" }
 }
 
 @Composable
@@ -1130,4 +1336,27 @@ fun ChartScreen(result: WceSignalResult?) {
             }
         }
     }
+}
+\n
+fun marketPairSearchText(pair: String): String {
+    val names = mapOf(
+        "EUR" to "Euro", "USD" to "US Dollar American Dollar",
+        "GBP" to "British Pound", "JPY" to "Japanese Yen",
+        "AUD" to "Australian Dollar", "CAD" to "Canadian Dollar",
+        "CHF" to "Swiss Franc", "NZD" to "New Zealand Dollar",
+        "RUB" to "Russian Ruble", "HUF" to "Hungarian Forint",
+        "NOK" to "Norwegian Krone", "BRL" to "Brazilian Real",
+        "INR" to "Indian Rupee", "PKR" to "Pakistani Rupee",
+        "MXN" to "Mexican Peso", "IDR" to "Indonesian Rupiah",
+        "PHP" to "Philippine Peso", "EGP" to "Egyptian Pound",
+        "ARS" to "Argentine Peso", "BDT" to "Bangladeshi Taka",
+        "DZD" to "Algerian Dinar", "THB" to "Thai Baht",
+        "VND" to "Vietnamese Dong", "MYR" to "Malaysian Ringgit",
+        "SGD" to "Singapore Dollar", "CNH" to "Chinese Yuan",
+        "COP" to "Colombian Peso", "CLP" to "Chilean Peso",
+        "GOLD" to "Gold", "SILVER" to "Silver",
+        "OIL" to "Oil", "BRENT" to "Brent Oil"
+    )
+    val codes = pair.removeSuffix(" OTC").split("/")
+    return (listOf(pair) + codes.map { names[it] ?: it }).joinToString(" ")
 }

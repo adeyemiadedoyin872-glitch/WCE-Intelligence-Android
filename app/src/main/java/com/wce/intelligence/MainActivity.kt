@@ -4,9 +4,15 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,6 +35,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -117,7 +126,30 @@ fun WceApp() {
             containerColor = Navy,
             bottomBar = {
                 NavigationBar(
-                    containerColor = Color(0xEE0B1D31),
+                    modifier = Modifier
+                        .padding(horizontal = 10.dp, vertical = 7.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    Color(0xE61A3855),
+                                    Color(0xE60B1D31),
+                                    Color(0xE61A304A)
+                                )
+                            )
+                        )
+                        .border(
+                            1.dp,
+                            Brush.linearGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.22f),
+                                    Blue.copy(alpha = 0.30f),
+                                    Color.White.copy(alpha = 0.07f)
+                                )
+                            ),
+                            RoundedCornerShape(24.dp)
+                        ),
+                    containerColor = Color.Transparent,
                     contentColor = Color.White,
                     tonalElevation = 0.dp
                 ) {
@@ -132,7 +164,20 @@ fun WceApp() {
                         NavigationBarItem(
                             selected = page == item.third,
                             onClick = { page = item.third },
-                            icon = { Icon(item.second, contentDescription = item.first) },
+                            icon = {
+                                val iconScale by animateFloatAsState(
+                                    targetValue = if (page == item.third) 1.16f else 1f,
+                                    label = "WCE navigation icon"
+                                )
+                                Icon(
+                                    item.second,
+                                    contentDescription = item.first,
+                                    modifier = Modifier.graphicsLayer {
+                                        scaleX = iconScale
+                                        scaleY = iconScale
+                                    }
+                                )
+                            },
                             label = { Text(item.first, fontSize = 10.sp) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = Cyan,
@@ -156,9 +201,53 @@ fun WceApp() {
                     )
                     .padding(padding)
             ) {
+                Image(
+                    painter = painterResource(
+                        id = when (page) {
+                            0 -> R.drawable.wce_bg_home
+                            1 -> R.drawable.wce_bg_charts
+                            2 -> R.drawable.wce_bg_analytics
+                            3 -> R.drawable.wce_bg_journal
+                            else -> R.drawable.wce_bg_settings
+                        }
+                    ),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Navy.copy(alpha = 0.20f),
+                                    Navy.copy(alpha = 0.46f),
+                                    Navy.copy(alpha = 0.72f)
+                                )
+                            )
+                        )
+                )
+
                 AnimatedContent(
                     targetState = page,
-                    transitionSpec = { fadeIn() togetherWith fadeOut() },
+                    transitionSpec = {
+                        (fadeIn() + slideInHorizontally(
+                            initialOffsetX = { it / 14 },
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = Spring.StiffnessLow
+                            )
+                        )) togetherWith
+                        (fadeOut() + slideOutHorizontally(
+                            targetOffsetX = { -it / 14 },
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = Spring.StiffnessLow
+                            )
+                        ))
+                    },
                     label = "WCE pages"
                 ) { selected ->
                     when (selected) {

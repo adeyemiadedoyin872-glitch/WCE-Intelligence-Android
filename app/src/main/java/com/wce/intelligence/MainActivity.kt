@@ -49,14 +49,14 @@ import java.net.HttpURLConnection
 import java.net.URL
 import org.json.JSONObject
 
-val Navy = Color(0xFF061222)
-val Blue = Color(0xFF318BFF)
-val Cyan = Color(0xFF55D9FF)
-val Green = Color(0xFF20D69A)
-val Red = Color(0xFFFF5268)
-val Gold = Color(0xFFD9B76E)
-val Glass = Color(0xFF142B43)
-val Muted = Color(0xFF91A8C1)
+val Navy = Color(0xFF08182B)
+val Blue = Color(0xFF459BFF)
+val Cyan = Color(0xFF75E5FF)
+val Green = Color(0xFF35F0AE)
+val Red = Color(0xFFFF647A)
+val Gold = Color(0xFFFFD477)
+val Glass = Color(0xFF1B3856)
+val Muted = Color(0xFFB5CBE0)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -132,9 +132,9 @@ fun WceApp() {
                         .background(
                             Brush.linearGradient(
                                 listOf(
-                                    Color(0xE61A3855),
-                                    Color(0xE60B1D31),
-                                    Color(0xE61A304A)
+                                    Color(0xF02B5275),
+                                    Color(0xF01A3552),
+                                    Color(0xF0274968)
                                 )
                             )
                         )
@@ -143,7 +143,7 @@ fun WceApp() {
                             Brush.linearGradient(
                                 listOf(
                                     Color.White.copy(alpha = 0.22f),
-                                    Blue.copy(alpha = 0.30f),
+                                    Blue.copy(alpha = 0.48f),
                                     Color.White.copy(alpha = 0.07f)
                                 )
                             ),
@@ -166,7 +166,11 @@ fun WceApp() {
                             onClick = { page = item.third },
                             icon = {
                                 val iconScale by animateFloatAsState(
-                                    targetValue = if (page == item.third) 1.16f else 1f,
+                                    targetValue = if (page == item.third) 1.35f else 1f,
+                                    animationSpec = spring(
+                                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                                        stiffness = Spring.StiffnessMedium
+                                    ),
                                     label = "WCE navigation icon"
                                 )
                                 Icon(
@@ -182,7 +186,7 @@ fun WceApp() {
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = Cyan,
                                 selectedTextColor = Cyan,
-                                indicatorColor = Blue.copy(alpha = 0.18f),
+                                indicatorColor = Blue.copy(alpha = 0.34f),
                                 unselectedIconColor = Muted,
                                 unselectedTextColor = Muted
                             )
@@ -638,10 +642,10 @@ fun GlassPanel(
             .clip(RoundedCornerShape(23.dp))
             .background(
                 Brush.linearGradient(
-                    listOf(Color(0xCC1A3855), Color(0xB30C2036), Color(0xCC122B46))
+                    listOf(Color(0xE02B5275), Color(0xD51A3552), Color(0xE026496A))
                 )
             )
-            .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.19f), Blue.copy(alpha = 0.12f), Color.White.copy(alpha = 0.04f))), RoundedCornerShape(23.dp))
+            .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.30f), Blue.copy(alpha = 0.32f), Cyan.copy(alpha = 0.12f))), RoundedCornerShape(23.dp))
             .padding(17.dp),
         content = content
     )
@@ -660,8 +664,8 @@ fun SelectChip(label: String, selected: Boolean, modifier: Modifier = Modifier, 
     Box(
         modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) Blue.copy(alpha = 0.23f) else Color.White.copy(alpha = 0.035f))
-            .border(1.dp, if (selected) Blue.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.09f), RoundedCornerShape(12.dp))
+            .background(if (selected) Blue.copy(alpha = 0.38f) else Color.White.copy(alpha = 0.075f))
+            .border(1.dp, if (selected) Cyan.copy(alpha = 0.90f) else Color.White.copy(alpha = 0.16f), RoundedCornerShape(12.dp))
             .clickable { onClick() }
             .padding(vertical = 12.dp, horizontal = 5.dp),
         contentAlignment = Alignment.Center
@@ -675,8 +679,8 @@ fun SelectorBox(label: String, value: String, modifier: Modifier = Modifier, onC
     Column(
         modifier
             .clip(RoundedCornerShape(13.dp))
-            .background(Color.White.copy(alpha = 0.045f))
-            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(13.dp))
+            .background(Color.White.copy(alpha = 0.085f))
+            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(13.dp))
             .clickable { onClick() }
             .padding(12.dp)
     ) {
@@ -703,8 +707,8 @@ fun ChoiceSelector(
         Column(
             Modifier.fillMaxWidth()
                 .clip(RoundedCornerShape(13.dp))
-                .background(Color.White.copy(alpha = 0.045f))
-                .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(13.dp))
+                .background(Color.White.copy(alpha = 0.085f))
+                .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(13.dp))
                 .clickable { expanded = true }
                 .padding(12.dp)
         ) {
@@ -753,8 +757,8 @@ fun WceMarketSelector(
     Column(
         modifier
             .clip(RoundedCornerShape(13.dp))
-            .background(Color.White.copy(alpha = 0.045f))
-            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(13.dp))
+            .background(Color.White.copy(alpha = 0.085f))
+            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(13.dp))
             .clickable {
                 activeMarket = market
                 search = ""
@@ -773,7 +777,7 @@ fun WceMarketSelector(
     if (expanded) {
         AlertDialog(
             onDismissRequest = { expanded = false },
-            containerColor = Color(0xFF10263D),
+            containerColor = Color(0xFF193B5B),
             titleContentColor = Color.White,
             textContentColor = Muted,
             title = {
@@ -783,7 +787,7 @@ fun WceMarketSelector(
                     Row(
                         Modifier.fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White.copy(alpha = 0.045f))
+                            .background(Color.White.copy(alpha = 0.085f))
                             .padding(4.dp),
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
@@ -791,7 +795,7 @@ fun WceMarketSelector(
                             Box(
                                 Modifier.weight(1f)
                                     .clip(RoundedCornerShape(9.dp))
-                                    .background(if (activeMarket == index) Blue.copy(alpha = 0.30f) else Color.Transparent)
+                                    .background(if (activeMarket == index) Blue.copy(alpha = 0.48f) else Color.Transparent)
                                     .clickable { activeMarket = index; search = "" }
                                     .padding(vertical = 11.dp),
                                 contentAlignment = Alignment.Center
@@ -824,7 +828,7 @@ fun WceMarketSelector(
                             focusedTextColor = Color.White,
                             unfocusedTextColor = Color.White,
                             focusedBorderColor = Cyan,
-                            unfocusedBorderColor = Color.White.copy(alpha = 0.15f),
+                            unfocusedBorderColor = Color.White.copy(alpha = 0.28f),
                             cursorColor = Cyan
                         )
                     )
@@ -858,7 +862,7 @@ fun WceMarketSelector(
                                         .clip(RoundedCornerShape(11.dp))
                                         .background(
                                             if (selected) Blue.copy(alpha = 0.18f)
-                                            else Color.White.copy(alpha = 0.035f)
+                                            else Color.White.copy(alpha = 0.075f)
                                         )
                                         .clickable {
                                             onMarketChange(activeMarket)
@@ -942,7 +946,7 @@ fun ModuleCard(title: String, subtitle: String, icon: ImageVector, tint: Color, 
         modifier
             .clip(RoundedCornerShape(17.dp))
             .background(Glass.copy(alpha = 0.75f))
-            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(17.dp))
+            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(17.dp))
             .padding(12.dp)
     ) {
         Icon(icon, null, tint = tint, modifier = Modifier.size(23.dp))
@@ -1287,7 +1291,7 @@ fun AnalyticsScreen() {
                                 progress = { if (total > 0) (w.toFloat() / total).coerceIn(0f, 1f) else 0f },
                                 modifier = Modifier.fillMaxWidth().padding(top = 5.dp),
                                 color = Blue,
-                                trackColor = Color.White.copy(alpha = 0.10f)
+                                trackColor = Color.White.copy(alpha = 0.18f)
                             )
                         }
                     }
@@ -1320,8 +1324,8 @@ private fun ChartIndicator(
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(13.dp))
-            .background(Color.White.copy(alpha = 0.045f))
-            .border(1.dp, Color.White.copy(alpha = 0.09f), RoundedCornerShape(13.dp))
+            .background(Color.White.copy(alpha = 0.085f))
+            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(13.dp))
             .padding(11.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
@@ -1418,7 +1422,7 @@ fun ChartScreen(result: WceSignalResult?) {
                                     )
                                 )
                             )
-                            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(15.dp))
+                            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(15.dp))
                             .padding(10.dp)
                     ) {
                         val minPrice = candles.minOf { it.low }
@@ -1508,7 +1512,7 @@ fun ChartScreen(result: WceSignalResult?) {
                     }
 
                     Spacer(Modifier.height(17.dp))
-                    Divider(color = Color.White.copy(alpha = 0.10f))
+                    Divider(color = Color.White.copy(alpha = 0.18f))
                     Spacer(Modifier.height(13.dp))
 
                     Row(verticalAlignment = Alignment.CenterVertically) {

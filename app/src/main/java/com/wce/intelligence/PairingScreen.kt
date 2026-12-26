@@ -38,7 +38,7 @@ fun PairingScreen() {
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text("SECURITY CENTRE", color = Cyan, fontSize = 11.sp)
-        Text("Secure Pairing", color = Color.White, fontSize = 27.sp)
+        Text("Secure Pairing", color = WceTextColor, fontSize = 27.sp)
         Text("Connect this app to your private Termux engine.", color = Muted, fontSize = 13.sp)
 
         GlassPanel {
@@ -46,7 +46,7 @@ fun PairingScreen() {
                 Icon(Icons.Default.Security, null, tint = Green)
                 Spacer(Modifier.width(10.dp))
                 Column {
-                    Text(if (paired) "ANDROID KEY SAVED" else "PAIRING REQUIRED", color = Color.White)
+                    Text(if (paired) "ANDROID KEY SAVED" else "PAIRING REQUIRED", color = WceTextColor)
                     Text(message, color = Muted, fontSize = 11.sp)
                 }
             }
@@ -131,7 +131,7 @@ fun PairingScreen() {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Lock, null, tint = Green)
                 Spacer(Modifier.width(10.dp))
-                Text("AES-GCM encryption · Android Keystore", color = Color.White, fontSize = 12.sp)
+                Text("AES-GCM encryption · Android Keystore", color = WceTextColor, fontSize = 12.sp)
             }
             Spacer(Modifier.height(8.dp))
             Text(

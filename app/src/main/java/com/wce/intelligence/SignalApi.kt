@@ -32,7 +32,24 @@ data class WceJournalRecord(
     val status: String,
     val outcome: String?,
     val createdAt: String,
-    val signalTime: String
+    val signalTime: String,
+    val stake: Double? = null,
+    val payoutRate: Double? = null,
+    val pnl: Double? = null,
+    val settledAt: String? = null
+)
+
+data class WcePerformanceRecord(
+    val signalId: String,
+    val strategy: String,
+    val market: String,
+    val direction: String,
+    val outcome: String,
+    val stake: Double?,
+    val payoutRate: Double?,
+    val pnl: Double?,
+    val settledAt: String?,
+    val source: String
 )
 
 object SignalApi {
@@ -141,7 +158,73 @@ object SignalApi {
                                 status = item.optString("status"),
                                 outcome = item.optString("outcome").takeIf { it.isNotBlank() && it != "null" },
                                 createdAt = item.optString("created_at"),
-                                signalTime = item.optString("signal_time")
+                                signalTime = item.optString("signal_time"),
+                                stake = item.optDouble("stake", Double.NaN)
+                                    .takeIf { item.has("stake") && !item.isNull("stake") && it.isFinite() },
+                                payoutRate = item.optDouble("payout_rate", Double.NaN)
+                                    .takeIf { item.has("payout_rate") && !item.isNull("payout_rate") && it.isFinite() },
+                                pnl = item.optDouble("pnl", Double.NaN)
+                                    .takeIf { item.has("pnl") && !item.isNull("pnl") && it.isFinite() },
+                                settledAt = item.optString("settled_at")
+                                    .takeIf { it.isNotBlank() && it != "null" }
+                            )
+                        )
+                    }
+                }
+            } finally {
+                connection?.disconnect()
+            }
+        }
+
+    suspend fun loadAnalytics(context: Context): List<WcePerformanceRecord> =
+        withContext(Dispatchers.IO) {
+            val key = SecureKeyStore.load(context)
+                ?: throw IllegalStateException("Secure pairing required. Pair the app in Settings.")
+
+            var connection: HttpURLConnection? = null
+            try {
+                connection = URL("http://127.0.0.1:8765/api/analytics")
+                    .openConnection() as HttpURLConnection
+                connection.requestMethod = "GET"
+                connection.connectTimeout = 10000
+                connection.readTimeout = 20000
+                connection.setRequestProperty("X-WCE-App-Key", key)
+
+                val code = connection.responseCode
+                val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                val response = JSONObject(body)
+
+                if (code !in 200..299) {
+                    throw IllegalStateException(
+                        response.optString("error", "Analytics request failed (HTTP $code).")
+                    )
+                }
+
+                val records = response.optJSONArray("records") ?: JSONArray()
+
+                fun optionalDouble(item: JSONObject, field: String): Double? {
+                    if (!item.has(field) || item.isNull(field)) return null
+                    val value = item.optDouble(field, Double.NaN)
+                    return value.takeIf { it.isFinite() }
+                }
+
+                buildList {
+                    for (i in 0 until records.length()) {
+                        val item = records.optJSONObject(i) ?: continue
+                        add(
+                            WcePerformanceRecord(
+                                signalId = item.optString("signal_id"),
+                                strategy = item.optString("strategy"),
+                                market = item.optString("market"),
+                                direction = item.optString("direction"),
+                                outcome = item.optString("outcome").uppercase(),
+                                stake = optionalDouble(item, "stake"),
+                                payoutRate = optionalDouble(item, "payout_rate"),
+                                pnl = optionalDouble(item, "pnl"),
+                                settledAt = item.optString("settled_at")
+                                    .takeIf { it.isNotBlank() && it != "null" },
+                                source = item.optString("source")
                             )
                         )
                     }
@@ -154,10 +237,23 @@ object SignalApi {
     suspend fun saveManualResult(
         context: Context,
         signalId: String,
-        outcome: String
+        outcome: String,
+        stake: Double? = null,
+        payoutRate: Double? = null
     ): Boolean = withContext(Dispatchers.IO) {
-        require(outcome.uppercase() in listOf("WIN", "LOSS", "WAIT")) {
+        val result = outcome.uppercase()
+        require(result in listOf("WIN", "LOSS", "WAIT")) {
             "Result must be WIN, LOSS or WAIT."
+        }
+        if (result == "WIN" || result == "LOSS") {
+            require(stake != null && stake.isFinite() && stake > 0) {
+                "Enter a valid stake greater than zero."
+            }
+        }
+        if (result == "WIN") {
+            require(payoutRate != null && payoutRate.isFinite() && payoutRate > 0 && payoutRate <= 100) {
+                "Enter a valid payout percentage above 0 and no more than 100."
+            }
         }
 
         val key = SecureKeyStore.load(context)
@@ -176,7 +272,10 @@ object SignalApi {
 
             val request = JSONObject()
                 .put("signal_id", signalId)
-                .put("outcome", outcome.uppercase())
+                .put("outcome", result)
+
+            if (result == "WIN" || result == "LOSS") request.put("stake", stake)
+            if (result == "WIN") request.put("payout_rate", payoutRate)
 
             connection.outputStream.use {
                 it.write(request.toString().toByteArray(Charsets.UTF_8))

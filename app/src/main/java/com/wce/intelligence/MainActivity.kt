@@ -985,6 +985,12 @@ fun JournalScreen() {
     var error by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("All") }
     var savingId by remember { mutableStateOf("") }
+    var settlementSignalId by remember { mutableStateOf("") }
+    var settlementOutcome by remember { mutableStateOf("WIN") }
+    var stakeInput by remember { mutableStateOf("") }
+    var payoutInput by remember { mutableStateOf("") }
+    var showSettlementDialog by remember { mutableStateOf(false) }
+
     var deleteTargetId by remember { mutableStateOf("") }
     var deleteAllWait by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -1046,6 +1052,73 @@ fun JournalScreen() {
                 TextButton(onClick = { showDeleteConfirm = false }, enabled = !deleting) {
                     Text("Cancel")
                 }
+            }
+        )
+    }
+
+
+    if (showSettlementDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                if (savingId != settlementSignalId) showSettlementDialog = false
+            },
+            title = { Text("Record $settlementOutcome") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Enter the actual trade amount in Nigerian naira.", color = Muted)
+                    OutlinedTextField(
+                        value = stakeInput,
+                        onValueChange = { stakeInput = it },
+                        label = { Text("Stake (NGN)") },
+                        singleLine = true
+                    )
+                    if (settlementOutcome == "WIN") {
+                        OutlinedTextField(
+                            value = payoutInput,
+                            onValueChange = { payoutInput = it },
+                            label = { Text("Payout percentage") },
+                            singleLine = true
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = savingId != settlementSignalId,
+                    onClick = {
+                        val stake = stakeInput.toDoubleOrNull()
+                        val payout = if (settlementOutcome == "WIN") payoutInput.toDoubleOrNull() else null
+                        if (stake == null || !stake.isFinite() || stake <= 0) {
+                            error = "Enter a valid stake greater than zero."
+                        } else if (settlementOutcome == "WIN" &&
+                            (payout == null || !payout.isFinite() || payout <= 0 || payout > 100)
+                        ) {
+                            error = "Enter a payout percentage above 0 and no more than 100."
+                        } else {
+                            val signalId = settlementSignalId
+                            val outcome = settlementOutcome
+                            savingId = signalId
+                            scope.launch {
+                                try {
+                                    SignalApi.saveManualResult(context, signalId, outcome, stake, payout)
+                                    records = SignalApi.loadJournal(context)
+                                    showSettlementDialog = false
+                                    error = ""
+                                } catch (e: Exception) {
+                                    error = e.message ?: "Could not save result."
+                                } finally {
+                                    savingId = ""
+                                }
+                            }
+                        }
+                    }
+                ) { Text(if (savingId == settlementSignalId) "Saving..." else "Save result") }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = savingId != settlementSignalId,
+                    onClick = { showSettlementDialog = false }
+                ) { Text("Cancel") }
             }
         )
     }
@@ -1141,34 +1214,24 @@ fun JournalScreen() {
                 if (record.outcome == null && record.direction != "WAIT") {
                     Text("Record your actual trade result", color = Muted, fontSize = 11.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
+Button(
                             onClick = {
-                                savingId = record.signalId
-                                scope.launch {
-                                    try {
-                                        SignalApi.saveManualResult(context, record.signalId, "WIN")
-                                        records = records.map {
-                                            if (it.signalId == record.signalId) it.copy(outcome = "WIN", status = "WIN") else it
-                                        }
-                                    } catch (e: Exception) { error = e.message ?: "Could not save result." }
-                                    savingId = ""
-                                }
+                                settlementSignalId = record.signalId
+                                settlementOutcome = "WIN"
+                                stakeInput = ""
+                                payoutInput = ""
+                                showSettlementDialog = true
                             },
                             enabled = savingId != record.signalId,
                             colors = ButtonDefaults.buttonColors(containerColor = Green)
                         ) { Text("WIN", color = Navy) }
-                        Button(
+Button(
                             onClick = {
-                                savingId = record.signalId
-                                scope.launch {
-                                    try {
-                                        SignalApi.saveManualResult(context, record.signalId, "LOSS")
-                                        records = records.map {
-                                            if (it.signalId == record.signalId) it.copy(outcome = "LOSS", status = "LOSS") else it
-                                        }
-                                    } catch (e: Exception) { error = e.message ?: "Could not save result." }
-                                    savingId = ""
-                                }
+                                settlementSignalId = record.signalId
+                                settlementOutcome = "LOSS"
+                                stakeInput = ""
+                                payoutInput = ""
+                                showSettlementDialog = true
                             },
                             enabled = savingId != record.signalId,
                             colors = ButtonDefaults.buttonColors(containerColor = Red)
@@ -1193,6 +1256,36 @@ fun JournalScreen() {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Cyan)
                     }
                 }
+                if (record.outcome == "WIN" || record.outcome == "LOSS") {
+                    Column(
+                        modifier = Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.White.copy(alpha = 0.06f))
+                            .padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text("TRADE ACCOUNTING", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        if (record.stake != null) {
+                            Text("Stake: ₦${String.format(java.util.Locale.US, "%,.2f", record.stake)}", color = Color.White, fontSize = 11.sp)
+                        }
+                        if (record.payoutRate != null) {
+                            Text("Payout: ${record.payoutRate}%", color = Muted, fontSize = 11.sp)
+                        }
+                        if (record.pnl != null) {
+                            Text(
+                                "Net P&L: ${if (record.pnl >= 0) "+" else ""}₦${String.format(java.util.Locale.US, "%,.2f", record.pnl)}",
+                                color = if (record.pnl >= 0) Green else Red,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        } else {
+                            Text("Financial amounts were not recorded for this historical result.", color = Muted, fontSize = 10.sp)
+                        }
+                        record.settledAt?.let {
+                            Text("Settled: $it", color = Muted, fontSize = 9.sp)
+                        }
+                    }
+                }
                 Text(
                     "Signal ID: ${record.signalId}",
                     color = Muted,
@@ -1206,13 +1299,15 @@ fun JournalScreen() {
 @Composable
 fun AnalyticsScreen() {
     val context = LocalContext.current
-    var records by remember { mutableStateOf<List<WceJournalRecord>>(emptyList()) }
+    val zone = remember { java.time.ZoneId.of("Africa/Lagos") }
+    var records by remember { mutableStateOf<List<WcePerformanceRecord>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf("") }
+    var period by remember { mutableStateOf("All-time") }
 
     LaunchedEffect(Unit) {
         try {
-            records = SignalApi.loadJournal(context)
+            records = SignalApi.loadAnalytics(context)
         } catch (e: Exception) {
             error = e.message ?: "Could not load analytics."
         } finally {
@@ -1220,12 +1315,41 @@ fun AnalyticsScreen() {
         }
     }
 
-    val wins = records.count { it.outcome == "WIN" }
-    val losses = records.count { it.outcome == "LOSS" }
-    val waits = records.count { it.outcome == "WAIT" }
-    val pending = records.count { it.status == "PENDING" && it.outcome == null }
+    val today = java.time.LocalDate.now(zone)
+
+    fun settlementDate(record: WcePerformanceRecord): java.time.LocalDate? {
+        return try {
+            record.settledAt?.let {
+                java.time.Instant.parse(it).atZone(zone).toLocalDate()
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    val periodRecords = records.filter { record ->
+        val date = settlementDate(record)
+        when (period) {
+            "Daily" -> date == today
+            "Weekly" -> date != null &&
+                !date.isBefore(today.with(java.time.DayOfWeek.MONDAY)) &&
+                !date.isAfter(today)
+            "Monthly" -> date != null &&
+                date.year == today.year && date.month == today.month
+            else -> true
+        }
+    }
+
+    val wins = periodRecords.count { it.outcome == "WIN" }
+    val losses = periodRecords.count { it.outcome == "LOSS" }
     val completed = wins + losses
     val rate = if (completed > 0) wins * 100.0 / completed else 0.0
+    val monetaryRecords = periodRecords.filter { it.pnl != null }
+    val missingFinancialCount = periodRecords.count { it.outcome in listOf("WIN", "LOSS") && it.pnl == null }
+    val totalPnl = monetaryRecords.sumOf { it.pnl ?: 0.0 }
+
+    fun money(value: Double): String =
+        "₦" + String.format(java.util.Locale.US, "%,.2f", value)
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -1235,20 +1359,66 @@ fun AnalyticsScreen() {
         item {
             Text("WCE INTELLIGENCE", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
             Text("Intelligence Analytics", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-            Text("Performance from manually confirmed results", color = Muted, fontSize = 12.sp)
+            Text("Performance from the permanent trade ledger", color = Muted, fontSize = 12.sp)
         }
+
         if (loading) {
-            item { GlassPanel { CircularProgressIndicator(color = Cyan); Text("Calculating performance...", color = Muted) } }
+            item {
+                GlassPanel {
+                    CircularProgressIndicator(color = Cyan)
+                    Text("Calculating performance...", color = Muted)
+                }
+            }
         } else if (error.isNotBlank()) {
-            item { GlassPanel { Text(error, color = Red); Text("Check Termux and secure pairing.", color = Muted, fontSize = 11.sp) } }
+            item {
+                GlassPanel {
+                    Text(error, color = Red)
+                    Text("Check Termux and secure pairing.", color = Muted, fontSize = 11.sp)
+                }
+            }
         } else {
             item {
                 GlassPanel {
-                    Text("ALL-TIME WIN RATE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    Text("${"%.2f".format(java.util.Locale.US, rate)}%", color = Cyan, fontSize = 38.sp, fontWeight = FontWeight.Bold)
-                    Text("$completed completed decisions • WAIT excluded", color = Muted, fontSize = 11.sp)
+                    Text("PERFORMANCE PERIOD", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        listOf("Daily", "Weekly", "Monthly", "All-time").forEach { option ->
+                            FilterChip(
+                                selected = period == option,
+                                onClick = { period = option },
+                                label = { Text(option, fontSize = 10.sp) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                    Text(
+                        when (period) {
+                            "Daily" -> today.toString()
+                            "Weekly" -> "Week starting ${today.with(java.time.DayOfWeek.MONDAY)}"
+                            "Monthly" -> today.month.name.lowercase().replaceFirstChar { it.uppercase() } + " ${today.year}"
+                            else -> "All recorded settlements"
+                        },
+                        color = Muted,
+                        fontSize = 10.sp
+                    )
                 }
             }
+
+            item {
+                GlassPanel {
+                    Text("WIN RATE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        "${"%.2f".format(java.util.Locale.US, rate)}%",
+                        color = Cyan,
+                        fontSize = 38.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text("$completed completed decisions • WAIT and pending excluded", color = Muted, fontSize = 11.sp)
+                }
+            }
+
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     GlassPanel(Modifier.weight(1f)) {
@@ -1261,31 +1431,51 @@ fun AnalyticsScreen() {
                     }
                 }
             }
+
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GlassPanel(Modifier.weight(1f)) {
-                        Text("PENDING", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        Text("$pending", color = Gold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                    }
-                    GlassPanel(Modifier.weight(1f)) {
-                        Text("WAIT", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        Text("$waits", color = Muted, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                    }
+                GlassPanel {
+                    Text("NET PROFIT / LOSS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        money(totalPnl),
+                        color = if (totalPnl >= 0) Green else Red,
+                        fontSize = 29.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "${monetaryRecords.size} trades with recorded financial values • ${missingFinancialCount} historical results lack recorded amounts",
+                        color = Muted,
+                        fontSize = 10.sp
+                    )
                 }
             }
+
+            item {
+                AnalyticsPnlCharts(records = periodRecords, period = period, zone = zone)
+            }
+
             item {
                 GlassPanel {
                     Text("STRATEGY PERFORMANCE", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    listOf("Original WCE", "Heiken Ashi WCE", "SMC").forEach { name ->
-                        val subset = records.filter { it.strategy == name }
+                    val strategies = periodRecords.map { it.strategy }.distinct().sorted()
+                    if (strategies.isEmpty()) {
+                        Text("No settled trades in this period.", color = Muted, fontSize = 12.sp)
+                    }
+                    strategies.forEach { name ->
+                        val subset = periodRecords.filter { it.strategy == name }
                         val w = subset.count { it.outcome == "WIN" }
                         val l = subset.count { it.outcome == "LOSS" }
                         val total = w + l
                         val percent = if (total > 0) w * 100.0 / total else 0.0
+                        val strategyPnl = subset.sumOf { it.pnl ?: 0.0 }
+
                         Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
-                            Row {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(name, color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                                Text("${"%.1f".format(java.util.Locale.US, percent)}%  ($w W / $l L)", color = Cyan, fontSize = 11.sp)
+                                Text(
+                                    "${"%.1f".format(java.util.Locale.US, percent)}% ($w W / $l L)",
+                                    color = Cyan,
+                                    fontSize = 10.sp
+                                )
                             }
                             LinearProgressIndicator(
                                 progress = { if (total > 0) (w.toFloat() / total).coerceIn(0f, 1f) else 0f },
@@ -1293,17 +1483,150 @@ fun AnalyticsScreen() {
                                 color = Blue,
                                 trackColor = Color.White.copy(alpha = 0.18f)
                             )
+                            Text("Net P&L: ${money(strategyPnl)}", color = Muted, fontSize = 10.sp)
                         }
                     }
                 }
             }
+
             item {
                 GlassPanel {
-                    Text("PERFORMANCE ACCOUNTING", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Text("Only results you manually confirm count toward the win rate. Profit and loss amounts will be added when stake and payout details are configured.", color = Muted, fontSize = 12.sp)
+                    Text("ACCOUNTING NOTES", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Win rate uses settled WIN and LOSS records. Historical results without recorded stake and payout remain included in win rate but are excluded from monetary P&L. All reporting periods use Nigeria time (Africa/Lagos).",
+                        color = Muted,
+                        fontSize = 11.sp
+                    )
                 }
             }
         }
+    }
+}
+
+private data class AnalyticsChartPoint(val label: String, val pnl: Double)
+
+@Composable
+private fun AnalyticsPnlCharts(
+    records: List<WcePerformanceRecord>,
+    period: String,
+    zone: java.time.ZoneId
+) {
+    val points = remember(records, period, zone) {
+        val dated = records.mapNotNull { record ->
+            val pnl = record.pnl ?: return@mapNotNull null
+            val instant = try {
+                record.settledAt?.let { java.time.Instant.parse(it) }
+            } catch (_: Exception) {
+                null
+            } ?: return@mapNotNull null
+            Pair(instant, pnl)
+        }.sortedBy { it.first }
+
+        val grouped = linkedMapOf<String, AnalyticsChartPoint>()
+        dated.forEachIndexed { index, entry ->
+            val date = entry.first.atZone(zone).toLocalDate()
+            val key: String
+            val label: String
+            when (period) {
+                "Daily" -> {
+                    key = "trade-$index"
+                    label = "#${index + 1}"
+                }
+                "All-time" -> {
+                    key = java.time.YearMonth.from(date).toString()
+                    label = date.month.name.take(3) + " " + date.year.toString().takeLast(2)
+                }
+                else -> {
+                    key = date.toString()
+                    label = date.dayOfMonth.toString()
+                }
+            }
+            val previous = grouped[key]
+            grouped[key] = AnalyticsChartPoint(label, (previous?.pnl ?: 0.0) + entry.second)
+        }
+        grouped.values.toList()
+    }
+
+    if (points.isEmpty()) {
+        GlassPanel {
+            Text("FINANCIAL PERFORMANCE CHARTS", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "No trades with recorded financial amounts in this period. Historical results without stake and payout are not plotted as zero.",
+                color = Muted,
+                fontSize = 11.sp
+            )
+        }
+        return
+    }
+
+    val cumulative = points.runningFold(0.0) { total, point -> total + point.pnl }.drop(1)
+    val chartRange = when (period) {
+        "Daily" -> "Each bar represents one settled trade"
+        "Weekly", "Monthly" -> "Each bar represents one calendar day"
+        else -> "Each bar represents one calendar month"
+    }
+
+    GlassPanel {
+        Text("NET P&L BY PERIOD", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(chartRange, color = Muted, fontSize = 10.sp)
+        Canvas(Modifier.fillMaxWidth().height(150.dp)) {
+            val zeroY = size.height / 2f
+            drawLine(
+                color = Color.White.copy(alpha = 0.28f),
+                start = Offset(0f, zeroY),
+                end = Offset(size.width, zeroY),
+                strokeWidth = 1.dp.toPx()
+            )
+            val maxAbs = (points.maxOfOrNull { kotlin.math.abs(it.pnl) } ?: 1.0).coerceAtLeast(1.0)
+            val slot = size.width / points.size.toFloat()
+            val barWidth = (slot * 0.52f).coerceAtLeast(3.dp.toPx())
+            points.forEachIndexed { index, point ->
+                val h = (kotlin.math.abs(point.pnl) / maxAbs * size.height * 0.42f).toFloat()
+                drawRect(
+                    color = if (point.pnl >= 0.0) Green else Red,
+                    topLeft = Offset(
+                        slot * index + (slot - barWidth) / 2f,
+                        if (point.pnl >= 0.0) zeroY - h else zeroY
+                    ),
+                    size = Size(barWidth, h)
+                )
+            }
+        }
+        Text("Green = profit   •   Red = loss", color = Muted, fontSize = 10.sp)
+    }
+
+    GlassPanel {
+        Text("CUMULATIVE P&L", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text("Running total in settlement order", color = Muted, fontSize = 10.sp)
+        Canvas(Modifier.fillMaxWidth().height(150.dp)) {
+            val low = minOf(0.0, cumulative.minOrNull() ?: 0.0)
+            val high = maxOf(0.0, cumulative.maxOrNull() ?: 0.0)
+            val range = (high - low).coerceAtLeast(1.0)
+            val zeroY = size.height - ((0.0 - low) / range * size.height).toFloat()
+            drawLine(
+                color = Color.White.copy(alpha = 0.24f),
+                start = Offset(0f, zeroY),
+                end = Offset(size.width, zeroY),
+                strokeWidth = 1.dp.toPx()
+            )
+            val coordinates = cumulative.mapIndexed { index, value ->
+                val x = if (cumulative.size == 1) size.width / 2f
+                    else index.toFloat() / (cumulative.size - 1).toFloat() * size.width
+                val y = size.height - ((value - low) / range * size.height).toFloat()
+                Offset(x, y)
+            }
+            coordinates.zipWithNext().forEach { (start, end) ->
+                drawLine(Cyan, start, end, strokeWidth = 2.5.dp.toPx())
+            }
+            coordinates.forEach {
+                drawCircle(Cyan, radius = 3.dp.toPx(), center = it)
+            }
+        }
+        Text(
+            "${points.size} plotted periods • Final cumulative P&L: ₦${String.format(java.util.Locale.US, "%,.2f", cumulative.last())}",
+            color = Muted,
+            fontSize = 10.sp
+        )
     }
 }
 

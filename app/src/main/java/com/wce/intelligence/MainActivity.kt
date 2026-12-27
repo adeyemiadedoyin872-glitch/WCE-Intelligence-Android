@@ -2176,6 +2176,8 @@ fun AnalyticsScreen() {
                             }
                         }
                     }
+                }
+            }
             item {
                 GlassPanel {
                     Row(verticalAlignment = Alignment.CenterVertically) {

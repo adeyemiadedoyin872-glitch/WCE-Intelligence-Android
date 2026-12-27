@@ -158,7 +158,7 @@ fun WceApp() {
                         .background(
                             Brush.linearGradient(
                                 if (darkTheme) listOf(Color(0xF02B5275), Color(0xF01A3552), Color(0xF0274968))
-                                else listOf(Color(0xF7FFFFFF), Color(0xF0EAF3FC), Color(0xF7DCEBFA))
+                                else listOf(Color(0xF7E4F0FF), Color(0xF0C9DDF2), Color(0xF7B7D2EC))
                             )
                         )
                         .border(
@@ -209,9 +209,9 @@ fun WceApp() {
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = if (darkTheme) Cyan else Blue,
                                 selectedTextColor = if (darkTheme) Cyan else Blue,
-                                indicatorColor = Blue.copy(alpha = if (darkTheme) 0.34f else 0.13f),
-                                unselectedIconColor = Muted,
-                                unselectedTextColor = Muted
+                                indicatorColor = Blue.copy(alpha = if (darkTheme) 0.48f else 0.28f),
+                                unselectedIconColor = if (darkTheme) Color(0xFFB8D8F0) else Color(0xFF526B86),
+                                unselectedTextColor = if (darkTheme) Color(0xFFB8D8F0) else Color(0xFF526B86)
                             )
                         )
                     }

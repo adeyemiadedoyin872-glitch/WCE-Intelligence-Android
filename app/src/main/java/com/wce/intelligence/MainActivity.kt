@@ -1893,7 +1893,6 @@ fun JournalScreen() {
             }
         }
     }
-}
 
 @Composable
 fun AnalyticsScreen() {

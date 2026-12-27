@@ -308,78 +308,175 @@ fun WceApp() {
 @Composable
 fun SettingsScreen(darkTheme: Boolean, onThemeChange: (Boolean) -> Unit) {
     var security by remember { mutableStateOf(false) }
+
     if (security) {
         Column(Modifier.fillMaxSize()) {
-            TextButton(onClick={security=false}) {
+            TextButton(onClick = { security = false }) {
                 Icon(Icons.Default.ArrowBack, null)
                 Text("Back to Settings")
             }
-            Box(Modifier.weight(1f).fillMaxWidth()) { PairingScreen() }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                PairingScreen()
+            }
         }
     } else {
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding=PaddingValues(20.dp),
-            verticalArrangement=Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                Text("SETTINGS", color=Cyan, fontSize=11.sp, fontWeight=FontWeight.Bold)
-                Text("Your WCE experience", color=WceTextColor, fontSize=26.sp, fontWeight=FontWeight.Bold)
-                Text("Appearance, security and app details.", color=Muted)
-            }
-            item {
-                GlassPanel {
-                    Row(verticalAlignment=Alignment.CenterVertically) {
-                        Icon(Icons.Default.Palette, null, tint=Blue)
-                        Spacer(Modifier.width(10.dp))
-                        Text("Appearance", color=WceTextColor, fontSize=18.sp)
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                        if (darkTheme) Button(onClick={onThemeChange(true)}, Modifier.weight(1f)) { Icon(Icons.Default.DarkMode,null); Text(" Dark") }
-                        else OutlinedButton(onClick={onThemeChange(true)}, Modifier.weight(1f)) { Icon(Icons.Default.DarkMode,null); Text(" Dark") }
-                        if (!darkTheme) Button(onClick={onThemeChange(false)}, Modifier.weight(1f)) { Icon(Icons.Default.LightMode,null); Text(" Light") }
-                        else OutlinedButton(onClick={onThemeChange(false)}, Modifier.weight(1f)) { Icon(Icons.Default.LightMode,null); Text(" Light") }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Text("LIVE PREVIEW", color=Muted, fontSize=10.sp, fontWeight=FontWeight.Bold)
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                            .background(if(darkTheme) Color(0xFF102A45) else Color(0xFFF4F8FD))
-                            .border(1.dp,Blue.copy(alpha=.3f),RoundedCornerShape(16.dp)).padding(14.dp),
-                        verticalAlignment=Alignment.CenterVertically
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(44.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Cyan.copy(alpha = 0.13f)),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Column(Modifier.weight(1f)) {
-                            Text("WCE Intelligence", color=if(darkTheme) Color.White else Color(0xFF142B43))
-                            Text(if(darkTheme) "Dark liquid glass" else "Light liquid glass", color=if(darkTheme) Muted else Color(0xFF526A82), fontSize=11.sp)
-                        }
-                        listOf(Blue,Green,Red,Cyan).forEach {
-                            Box(Modifier.padding(start=5.dp).size(11.dp).clip(CircleShape).background(it))
-                        }
+                        Icon(Icons.Default.Settings, null, tint = Cyan, modifier = Modifier.size(23.dp))
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text("WCE INTELLIGENCE", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                        Text("Settings", color = WceTextColor, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
                     }
                 }
+                Text("Personalize and manage your WCE experience.", color = Muted, fontSize = 12.sp)
             }
+
             item {
                 GlassPanel {
-                    Row(verticalAlignment=Alignment.CenterVertically) {
-                        Icon(Icons.Default.Security,null,tint=Green)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Palette, null, tint = Blue, modifier = Modifier.size(21.dp))
                         Spacer(Modifier.width(10.dp))
                         Column {
-                            Text("Security & Pairing",color=WceTextColor)
-                            Text("Manage your encrypted Termux connection",color=Muted,fontSize=11.sp)
+                            Text("APPEARANCE", color = WceTextColor, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text("Choose your preferred app theme", color = Muted, fontSize = 11.sp)
                         }
                     }
-                    Button(onClick={security=true},Modifier.fillMaxWidth()) {
-                        Icon(Icons.Default.Lock,null)
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (darkTheme) {
+                            Button(onClick = { onThemeChange(true) }, Modifier.weight(1f).height(46.dp)) {
+                                Icon(Icons.Default.DarkMode, null)
+                                Text(" Dark")
+                            }
+                        } else {
+                            OutlinedButton(onClick = { onThemeChange(true) }, Modifier.weight(1f).height(46.dp)) {
+                                Icon(Icons.Default.DarkMode, null)
+                                Text(" Dark")
+                            }
+                        }
+                        if (!darkTheme) {
+                            Button(onClick = { onThemeChange(false) }, Modifier.weight(1f).height(46.dp)) {
+                                Icon(Icons.Default.LightMode, null)
+                                Text(" Light")
+                            }
+                        } else {
+                            OutlinedButton(onClick = { onThemeChange(false) }, Modifier.weight(1f).height(46.dp)) {
+                                Icon(Icons.Default.LightMode, null)
+                                Text(" Light")
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Text("LIVE PREVIEW", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp)
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(15.dp))
+                            .background(if (darkTheme) Color(0xFF102A45) else Color(0xFFF4F8FD))
+                            .border(1.dp, Blue.copy(alpha = 0.3f), RoundedCornerShape(15.dp))
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("WCE Intelligence", color = if (darkTheme) Color.White else Color(0xFF142B43), fontWeight = FontWeight.Bold)
+                            Text(if (darkTheme) "Dark liquid glass" else "Light liquid glass", color = if (darkTheme) Muted else Color(0xFF526A82), fontSize = 10.sp)
+                        }
+                        listOf(Blue, Green, Red, Cyan).forEach {
+                            Box(Modifier.padding(start = 5.dp).size(11.dp).clip(CircleShape).background(it))
+                        }
+                    }
+                    Text("Your selection applies throughout the app.", color = Muted, fontSize = 10.sp)
+                }
+            }
+
+            item {
+                GlassPanel {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
+                                .background(Green.copy(alpha = 0.13f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.Security, null, tint = Green)
+                        }
+                        Spacer(Modifier.width(11.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("SECURITY & PAIRING", color = WceTextColor, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text("Encrypted connection to your Termux engine", color = Muted, fontSize = 10.sp)
+                        }
+                        Icon(Icons.Default.ChevronRight, null, tint = Muted)
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Button(
+                        onClick = { security = true },
+                        Modifier.fillMaxWidth().height(46.dp),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.Default.Lock, null)
                         Text("  Open Security Centre")
                     }
                 }
             }
+
             item {
                 GlassPanel {
-                    Text("WCE Intelligence",color=WceTextColor,fontWeight=FontWeight.Bold)
-                    Text("Android app · Local Termux integration",color=Muted,fontSize=12.sp)
-                    Text("Version 0.1.0",color=Muted,fontSize=12.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Rule, null, tint = Cyan, modifier = Modifier.size(21.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Text("WCE TRADING RULES", color = WceTextColor, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text("Discipline before every entry", color = Muted, fontSize = 11.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    listOf(
+                        "Maximum 4 trades in one day.",
+                        "After 2 losses, stop. One optional third trade is allowed only when calm and the setup is highly valid; then stop.",
+                        "Never trade without a valid setup or when emotionally unsettled.",
+                        "After losses across 3 trading days, take one full day off."
+                    ).forEachIndexed { index, rule ->
+                        Row(
+                            Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Text("${index + 1}.", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(rule, color = WceTextColor, fontSize = 11.sp, modifier = Modifier.padding(start = 9.dp).weight(1f))
+                        }
+                    }
+                    Text("These are discipline reminders, not automated trading controls.", color = Muted, fontSize = 9.sp)
+                }
+            }
+
+            item {
+                GlassPanel {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Info, null, tint = Blue, modifier = Modifier.size(21.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text("ABOUT WCE", color = WceTextColor, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text("WCE Intelligence", color = WceTextColor, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Android application · Local Termux integration", color = Muted, fontSize = 11.sp)
+                    Spacer(Modifier.height(8.dp))
+                    HorizontalDivider(color = Color.White.copy(alpha = 0.09f))
+                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Application version", color = Muted, fontSize = 11.sp)
+                        Spacer(Modifier.weight(1f))
+                        Text("0.1.0", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
@@ -405,6 +502,8 @@ fun HomeScreen(
     var generating by remember { mutableStateOf(false) }
     var signalResult by remember { mutableStateOf<WceSignalResult?>(null) }
     var signalError by remember { mutableStateOf("") }
+    var performanceRecords by remember { mutableStateOf<List<WcePerformanceRecord>>(emptyList()) }
+    var refreshingPerformance by remember { mutableStateOf(false) }
 
     val liveAssets = listOf(
         "EUR/USD", "GBP/USD", "AUD/USD", "AUD/CAD", "EUR/GBP",
@@ -433,27 +532,208 @@ fun HomeScreen(
         if (expiry !in availableExpiries) expiry = availableExpiries.first()
     }
 
+    LaunchedEffect(engineConnected) {
+        if (engineConnected) {
+            try {
+                performanceRecords = SignalApi.loadAnalytics(context)
+            } catch (_: Exception) {
+                performanceRecords = emptyList()
+            }
+        } else {
+            performanceRecords = emptyList()
+        }
+    }
+
+    val settledPerformance = performanceRecords.filter {
+        it.outcome == "WIN" || it.outcome == "LOSS"
+    }
+    var calendarMonth by remember {
+        mutableStateOf(java.time.YearMonth.now(java.time.ZoneId.of("Africa/Lagos")))
+    }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            calendarMonth = java.time.YearMonth.now(java.time.ZoneId.of("Africa/Lagos"))
+            kotlinx.coroutines.delay(60_000)
+        }
+    }
+    val monthRecords = settledPerformance.filter { record ->
+        record.settledAt?.take(10)?.let {
+            runCatching { java.time.LocalDate.parse(it) }.getOrNull()
+                ?.let { date -> java.time.YearMonth.from(date) == calendarMonth }
+        } == true
+    }
+    val dailyRecords = monthRecords.mapNotNull { record ->
+        record.settledAt?.take(10)?.let { raw ->
+            runCatching { java.time.LocalDate.parse(raw) }.getOrNull()
+                ?.let { date -> date to record }
+        }
+    }.groupBy({ it.first }, { it.second })
+    val monthPnl = monthRecords.mapNotNull { it.pnl }.sum()
+    val monthHasMissingPnl = monthRecords.any { it.pnl == null }
+    val calendarOffset = calendarMonth.atDay(1).dayOfWeek.value - 1
+    val calendarCells = (0 until 42).map { index ->
+        val day = index - calendarOffset + 1
+        if (day in 1..calendarMonth.lengthOfMonth()) day else null
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 20.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("WCE INTELLIGENCE", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                    Text("Command Centre", color = WceTextColor, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-                    Text("Your trading intelligence workspace", color = Muted, fontSize = 12.sp)
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("WCE INTELLIGENCE", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                        Text("Command Centre", color = WceTextColor, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                        Text("Your trading intelligence workspace", color = Muted, fontSize = 12.sp)
+                    }
+                    Box(
+                        Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Brush.linearGradient(listOf(Blue, Color(0xFF173B68))))
+                            .border(1.dp, Cyan.copy(alpha = 0.5f), RoundedCornerShape(16.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.Bolt, null, tint = Color.White, modifier = Modifier.size(26.dp))
+                    }
                 }
-                Box(
-                    Modifier
-                        .size(46.dp)
-                        .clip(CircleShape)
-                        .background(Brush.linearGradient(listOf(Blue, Color(0xFF173B68))))
-                        .border(1.dp, Cyan.copy(alpha = 0.45f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Default.Bolt, null, tint = Color.White, modifier = Modifier.size(25.dp))
+
+                GlassPanel {
+                    Text("CURRENT MARKET", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
+                    Spacer(Modifier.height(7.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(asset, color = WceTextColor, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(
+                                if (market == 0) "LIVE MARKET" else "OTC MARKET",
+                                color = if (market == 0) Green else Cyan,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.2.sp
+                            )
+                        }
+                        Box(
+                            Modifier.clip(RoundedCornerShape(12.dp))
+                                .background(Blue.copy(alpha = 0.18f))
+                                .border(1.dp, Cyan.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
+                                .padding(horizontal = 13.dp, vertical = 10.dp)
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("EXPIRY", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text("${expiry}M", color = WceTextColor, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            GlassPanel {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("MONTHLY PROFIT", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                    Text(
+                        when {
+                            monthRecords.isEmpty() -> "NO RECORDS"
+                            monthHasMissingPnl -> "Incomplete"
+                            else -> String.format(java.util.Locale.US, "₦%,.0f", monthPnl)
+                        },
+                        color = if (monthPnl >= 0) Green else Red,
+                        fontSize = 27.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "${calendarMonth.month.name.lowercase().replaceFirstChar { it.uppercase() }} ${calendarMonth.year}" +
+                                if (monthHasMissingPnl) " · Incomplete records" else " · Settled results",
+                            color = Muted,
+                            fontSize = 11.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(
+                            onClick = {
+                                if (engineConnected && !refreshingPerformance) {
+                                    signalScope.launch {
+                                        refreshingPerformance = true
+                                        try {
+                                            performanceRecords = SignalApi.loadAnalytics(context)
+                                        } catch (_: Exception) {
+                                            signalError = "Could not refresh journal data."
+                                        } finally {
+                                            refreshingPerformance = false
+                                        }
+                                    }
+                                }
+                            },
+                            enabled = engineConnected && !refreshingPerformance
+                        ) {
+                            Text(if (refreshingPerformance) "Loading..." else "Refresh", color = Cyan)
+                        }
+                    }
+                    HorizontalDivider(color = if (WceDarkTheme) Color.White.copy(alpha = 0.08f) else Blue.copy(alpha = 0.16f))
+                    val weekdays = listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
+                    Row {
+                        weekdays.forEach { weekday ->
+                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                Text(weekday, color = Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                    calendarCells.chunked(7).forEach { week ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            week.forEach { day ->
+                                Box(
+                                    Modifier.weight(1f).height(49.dp)
+                                        .clip(RoundedCornerShape(9.dp))
+                                        .background(
+                                            if (day == null) Color.Transparent
+                                            else {
+                                                val date = calendarMonth.atDay(day)
+                                                val records = dailyRecords[date].orEmpty()
+                                                val pnlValues = records.mapNotNull { it.pnl }
+                                                when {
+                                                    records.isEmpty() -> Blue.copy(alpha = 0.07f)
+                                                    pnlValues.size != records.size -> Gold.copy(alpha = 0.13f)
+                                                    pnlValues.sum() > 0 -> Green.copy(alpha = 0.16f)
+                                                    pnlValues.sum() < 0 -> Red.copy(alpha = 0.16f)
+                                                    else -> Muted.copy(alpha = 0.12f)
+                                                }
+                                            }
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (day != null) {
+                                        val records = dailyRecords[calendarMonth.atDay(day)].orEmpty()
+                                        val pnlValues = records.mapNotNull { it.pnl }
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text("$day", color = WceTextColor, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                            if (records.isNotEmpty()) {
+                                                val complete = pnlValues.size == records.size
+                                                Text(
+                                                    if (!complete) "—" else
+                                                        (if (pnlValues.sum() >= 0) "+" else "−") +
+                                                            String.format(java.util.Locale.US, "%.0f", kotlin.math.abs(pnlValues.sum())),
+                                                    color = if (!complete) Gold else if (pnlValues.sum() >= 0) Green else Red,
+                                                    fontSize = 7.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    maxLines = 1
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("● Profit", color = Green, fontSize = 9.sp)
+                        Text("● Loss", color = Red, fontSize = 9.sp)
+                        Text("● Incomplete data", color = Gold, fontSize = 9.sp)
+                    }
                 }
             }
         }
@@ -526,8 +806,16 @@ fun HomeScreen(
             }
         }
         item {
-            SectionHeading("SIGNAL WORKSPACE", "Configure your analysis")
+            SectionHeading("SIGNAL WORKSPACE", "Choose your trading intelligence")
             GlassPanel {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("ANALYSIS ENGINE", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                        Text("Strategy selection", color = WceTextColor, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Icon(Icons.Default.Tune, null, tint = Cyan, modifier = Modifier.size(22.dp))
+                }
+                Spacer(Modifier.height(15.dp))
                 Text("STRATEGY", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -535,8 +823,14 @@ fun HomeScreen(
                     SelectChip("Heiken Ashi", strategy == 1, Modifier.weight(1f)) { onStrategy(1) }
                     SelectChip("SMC", strategy == 2, Modifier.weight(0.65f)) { onStrategy(2) }
                 }
-                Spacer(Modifier.height(17.dp))
-                Text("MARKET MODE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                Spacer(Modifier.height(19.dp))
+                HorizontalDivider(color = if (WceDarkTheme) Color.White.copy(alpha = 0.08f) else Blue.copy(alpha = 0.16f))
+                Spacer(Modifier.height(15.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("MARKET MODE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                    Spacer(Modifier.weight(1f))
+                    Text(if (market == 0) "LIVE SESSION" else "OTC SESSION", color = if (market == 0) Green else Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                }
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     SelectChip("LIVE", market == 0, Modifier.weight(1f)) {
@@ -549,7 +843,11 @@ fun HomeScreen(
                         asset = otcAssets.first()
                     }
                 }
-                Spacer(Modifier.height(17.dp))
+                Spacer(Modifier.height(19.dp))
+                HorizontalDivider(color = if (WceDarkTheme) Color.White.copy(alpha = 0.08f) else Blue.copy(alpha = 0.16f))
+                Spacer(Modifier.height(15.dp))
+                Text("TRADE CONFIGURATION", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     WceMarketSelector(
                         asset = asset,
@@ -580,39 +878,55 @@ fun HomeScreen(
                     "SELL" -> Red
                     else -> Gold
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("ENGINE SIGNAL", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-                        Text(
-                            signalResult?.signal ?: "WAIT",
-                            color = if (signalResult == null) Gold else resultColor,
-                            fontSize = 34.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Text(
-                            when {
-                                generating -> "Waiting for Termux analysis..."
-                                signalResult != null -> "Analysis received from Termux"
-                                signalError.isNotBlank() -> signalError
-                                else -> "No signal generated yet"
-                            },
-                            color = if (signalError.isNotBlank()) Red else Muted,
-                            fontSize = 11.sp
-                        )
-                    }
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        "ENGINE SIGNAL",
+                        color = Muted,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 2.sp
+                    )
+                    Spacer(Modifier.height(10.dp))
                     Box(
-                        Modifier.size(76.dp).clip(CircleShape)
-                            .background((if (signalResult == null) Blue else resultColor).copy(alpha = 0.10f))
-                            .border(1.dp, (if (signalResult == null) Blue else resultColor).copy(alpha = 0.35f), CircleShape),
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(resultColor.copy(alpha = 0.12f))
+                            .border(1.dp, resultColor.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
+                            .padding(vertical = 20.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            if (generating) Icons.Default.Sync else Icons.Default.Bolt,
-                            null,
-                            tint = if (signalResult == null) Cyan else resultColor,
-                            modifier = Modifier.size(34.dp)
-                        )
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                if (generating) Icons.Default.Sync else Icons.Default.Bolt,
+                                null,
+                                tint = resultColor,
+                                modifier = Modifier.size(34.dp)
+                            )
+                            Spacer(Modifier.height(5.dp))
+                            Text(
+                                signalResult?.signal ?: if (generating) "ANALYSING" else "WAIT",
+                                color = resultColor,
+                                fontSize = 32.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 2.sp
+                            )
+                        }
                     }
+                    Spacer(Modifier.height(9.dp))
+                    Text(
+                        when {
+                            generating -> "Waiting for Termux analysis..."
+                            signalResult != null -> "Analysis received from Termux"
+                            signalError.isNotBlank() -> signalError
+                            else -> "No signal generated yet"
+                        },
+                        color = if (signalError.isNotBlank()) Red else Muted,
+                        fontSize = 11.sp
+                    )
                 }
                 Spacer(Modifier.height(14.dp))
                 HorizontalDivider(color = if (WceDarkTheme) Color.White.copy(alpha = 0.08f) else Blue.copy(alpha = 0.16f))
@@ -624,13 +938,52 @@ fun HomeScreen(
                 }
                 if (signalResult != null) {
                     Spacer(Modifier.height(12.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        MiniInfo("STRENGTH", "${signalResult!!.strength}")
-                        MiniInfo("ASSET", signalResult!!.market)
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        listOf(
+                            "ENGINE STRENGTH" to signalResult!!.strength.toString(),
+                            "ASSET" to signalResult!!.market
+                        ).forEach { (label, value) ->
+                            Column(
+                                Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Blue.copy(alpha = 0.10f))
+                                    .border(1.dp, Blue.copy(alpha = 0.20f), RoundedCornerShape(14.dp))
+                                    .padding(12.dp)
+                            ) {
+                                Text(label, color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.height(5.dp))
+                                Text(
+                                    value,
+                                    color = if (label == "ENGINE STRENGTH") Cyan else WceTextColor,
+                                    fontSize = if (label == "ENGINE STRENGTH") 22.sp else 14.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        }
                     }
                     if (signalResult!!.zoneWarning.isNotBlank() && signalResult!!.zoneWarning != "null") {
-                        Spacer(Modifier.height(8.dp))
-                        Text(signalResult!!.zoneWarning, color = Gold, fontSize = 11.sp)
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(13.dp))
+                                .background(Gold.copy(alpha = 0.12f))
+                                .border(1.dp, Gold.copy(alpha = 0.35f), RoundedCornerShape(13.dp))
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.Warning, null, tint = Gold, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(9.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("ZONE / MARKET WARNING", color = Gold, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                                Spacer(Modifier.height(3.dp))
+                                Text(signalResult!!.zoneWarning, color = WceTextColor, fontSize = 11.sp)
+                            }
+                        }
                     }
                     if (strategy == 2) {
                         val smc = signalResult!!.details
@@ -1261,35 +1614,63 @@ fun JournalScreen() {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Text("WCE INTELLIGENCE", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-            Text("Permanent Journal", color = WceTextColor, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-            Text("Your signals. Your decisions. Your permanent record.", color = Muted, fontSize = 12.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Cyan.copy(alpha = 0.13f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.History, null, tint = Cyan, modifier = Modifier.size(22.dp))
+                }
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text("WCE INTELLIGENCE", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.8.sp)
+                    Text("PERMANENT RECORD", color = Muted, fontSize = 9.sp, letterSpacing = 1.2.sp)
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Text("Trading Journal", color = WceTextColor, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Every signal. Every decision. Preserved in your journal.", color = Muted, fontSize = 12.sp)
         }
         item {
             GlassPanel {
+                val waitCount = records.count { it.direction.equals("WAIT", ignoreCase = true) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("SAVED SIGNALS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        Text("${records.size}", color = WceTextColor, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                        Text("SAVED SIGNALS", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp)
+                        Text("${records.size}", color = WceTextColor, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("Permanent journal records", color = Muted, fontSize = 9.sp)
                     }
                     TextButton(onClick = { refresh() }, enabled = !loading) {
-                        Icon(Icons.Default.Refresh, null, tint = Cyan)
-                        Text("Refresh", color = Cyan)
+                        if (loading) {
+                            CircularProgressIndicator(modifier = Modifier.size(15.dp), color = Cyan, strokeWidth = 2.dp)
+                        } else {
+                            Icon(Icons.Default.Refresh, null, tint = Cyan)
+                        }
+                        Spacer(Modifier.width(5.dp))
+                        Text(if (loading) "Loading" else "Refresh", color = Cyan)
                     }
-                    val waitCount = records.count { it.direction.equals("WAIT", ignoreCase = true) }
-                    if (waitCount > 0) {
+                }
+                Spacer(Modifier.height(10.dp))
+                Text("FILTER BY STRATEGY", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    listOf("All", "Original WCE", "Heiken Ashi WCE", "SMC").forEach { option ->
+                        SelectChip(option, filter == option) { filter = option }
+                    }
+                }
+                if (waitCount > 0) {
+                    Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("$waitCount WAIT signals", color = Muted, fontSize = 10.sp, modifier = Modifier.weight(1f))
                         TextButton(
                             onClick = { deleteAllWait = true; showDeleteConfirm = true },
                             enabled = !deleting
                         ) {
-                            Icon(Icons.Default.Delete, null, tint = Red)
-                            Text("Delete all WAIT ($waitCount)", color = Red)
+                            Icon(Icons.Default.Delete, null, tint = Red, modifier = Modifier.size(16.dp))
+                            Text("Clear WAIT signals", color = Red, fontSize = 10.sp)
                         }
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    listOf("All", "Original WCE", "Heiken Ashi WCE", "SMC").forEach { option ->
-                        SelectChip(option, filter == option) { filter = option }
                     }
                 }
             }
@@ -1312,20 +1693,60 @@ fun JournalScreen() {
         items(visibleRecords.size) { index ->
             val record = visibleRecords[index]
             GlassPanel {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(record.strategy, color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        Text(record.market, color = WceTextColor, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                        Text("${record.direction}  •  ${record.expiry} min  •  Strength ${record.strength}%", color = Muted, fontSize = 11.sp)
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    val directionColor = when (record.direction.uppercase()) {
+                        "BUY" -> Green
+                        "SELL" -> Red
+                        else -> Gold
                     }
-                    val resultColor = when (record.outcome ?: record.status) {
+                    val resultColor = when ((record.outcome ?: record.status).uppercase()) {
                         "WIN" -> Green
                         "LOSS" -> Red
                         "WAIT" -> Muted
                         else -> Gold
                     }
-                    Text(record.outcome ?: record.status, color = resultColor, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                    if (record.direction.equals("WAIT", ignoreCase = true)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            record.strategy.uppercase(),
+                            color = Cyan,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 0.7.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Box(
+                            Modifier.clip(RoundedCornerShape(8.dp))
+                                .background(resultColor.copy(alpha = 0.13f))
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                        ) {
+                            Text(
+                                (record.outcome ?: record.status).uppercase(),
+                                color = resultColor,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(record.market, color = WceTextColor, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("${record.expiry} min expiry  •  Strength ${record.strength}%", color = Muted, fontSize = 10.sp)
+                        }
+                        Box(
+                            Modifier.clip(RoundedCornerShape(10.dp))
+                                .background(directionColor.copy(alpha = 0.14f))
+                                .padding(horizontal = 13.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                record.direction.uppercase(),
+                                color = directionColor,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                    }
+                }
+                if (record.direction.equals("WAIT", ignoreCase = true)) {
                         TextButton(
                             onClick = {
                                 deleteTargetId = record.signalId
@@ -1340,9 +1761,12 @@ fun JournalScreen() {
                     }
                 }
                 if (record.outcome == null && record.direction != "WAIT") {
-                    Text("Record your actual trade result", color = Muted, fontSize = 11.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-Button(
+                    Text("RECORD ACTUAL TRADE RESULT", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp)
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
                             onClick = {
                                 settlementSignalId = record.signalId
                                 settlementOutcome = "WIN"
@@ -1350,10 +1774,12 @@ Button(
                                 payoutInput = ""
                                 showSettlementDialog = true
                             },
+                            modifier = Modifier.weight(1f).height(44.dp),
                             enabled = savingId != record.signalId,
+                            shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Green)
-                        ) { Text("WIN", color = Navy) }
-Button(
+                        ) { Text("WIN", color = Navy, fontWeight = FontWeight.ExtraBold) }
+                        Button(
                             onClick = {
                                 settlementSignalId = record.signalId
                                 settlementOutcome = "LOSS"
@@ -1361,9 +1787,11 @@ Button(
                                 payoutInput = ""
                                 showSettlementDialog = true
                             },
+                            modifier = Modifier.weight(1f).height(44.dp),
                             enabled = savingId != record.signalId,
+                            shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Red)
-                        ) { Text("LOSS", color = Color.White) }
+                        ) { Text("LOSS", color = Color.White, fontWeight = FontWeight.ExtraBold) }
                         OutlinedButton(
                             onClick = {
                                 savingId = record.signalId
@@ -1377,8 +1805,10 @@ Button(
                                     savingId = ""
                                 }
                             },
-                            enabled = savingId != record.signalId
-                        ) { Text("WAIT", color = Muted) }
+                            modifier = Modifier.weight(1f).height(44.dp),
+                            enabled = savingId != record.signalId,
+                            shape = RoundedCornerShape(12.dp)
+                        ) { Text("WAIT", color = Muted, fontWeight = FontWeight.Bold) }
                     }
                     if (savingId == record.signalId) {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Cyan)
@@ -1387,38 +1817,79 @@ Button(
                 if (record.outcome == "WIN" || record.outcome == "LOSS") {
                     Column(
                         modifier = Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White.copy(alpha = 0.06f))
-                            .padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text("TRADE ACCOUNTING", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        if (record.stake != null) {
-                            Text("Stake: ₦${String.format(java.util.Locale.US, "%,.2f", record.stake)}", color = WceTextColor, fontSize = 11.sp)
-                        }
-                        if (record.payoutRate != null) {
-                            Text("Payout: ${record.payoutRate}%", color = Muted, fontSize = 11.sp)
-                        }
-                        if (record.pnl != null) {
-                            Text(
-                                "Net P&L: ${if (record.pnl >= 0) "+" else ""}₦${String.format(java.util.Locale.US, "%,.2f", record.pnl)}",
-                                color = if (record.pnl >= 0) Green else Red,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        (if (record.outcome == "WIN") Green else Red).copy(alpha = 0.12f),
+                                        Color.White.copy(alpha = 0.035f)
+                                    )
+                                )
                             )
+                            .border(
+                                1.dp,
+                                (if (record.outcome == "WIN") Green else Red).copy(alpha = 0.22f),
+                                RoundedCornerShape(16.dp)
+                            )
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.AccountBalanceWallet, null, tint = Cyan, modifier = Modifier.size(17.dp))
+                            Text("TRADE ACCOUNTING", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp, modifier = Modifier.padding(start = 7.dp).weight(1f))
+                            Text(record.outcome.orEmpty(), color = if (record.outcome == "WIN") Green else Red, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Text("STAKE", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text(record.stake?.let { "₦${String.format(java.util.Locale.US, "%,.2f", it)}" } ?: "Not recorded", color = WceTextColor, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Column(Modifier.weight(1f)) {
+                                Text("PAYOUT", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text(record.payoutRate?.let { "$it%" } ?: "Not recorded", color = WceTextColor, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        HorizontalDivider(color = Color.White.copy(alpha = 0.09f))
+                        if (record.pnl != null) {
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text("NET PROFIT / LOSS", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text("${if (record.pnl >= 0) "+" else ""}₦${String.format(java.util.Locale.US, "%,.2f", record.pnl)}", color = if (record.pnl >= 0) Green else Red, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                            }
                         } else {
                             Text("Financial amounts were not recorded for this historical result.", color = Muted, fontSize = 10.sp)
                         }
                         record.settledAt?.let {
-                            Text("Settled: $it", color = Muted, fontSize = 9.sp)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Schedule, null, tint = Muted, modifier = Modifier.size(13.dp))
+                                Text("Settled: $it", color = Muted, fontSize = 9.sp, modifier = Modifier.padding(start = 5.dp))
+                            }
                         }
                     }
                 }
-                Text(
-                    "Signal ID: ${record.signalId}",
-                    color = Muted,
-                    fontSize = 8.sp
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color.White.copy(alpha = 0.035f))
+                        .padding(horizontal = 9.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.Fingerprint, null, tint = Muted, modifier = Modifier.size(13.dp))
+                    Text(
+                        "SIGNAL ID",
+                        color = Muted,
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.5.sp,
+                        modifier = Modifier.padding(start = 6.dp)
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        record.signalId,
+                        color = WceTextColor,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
             }
         }
     }
@@ -1485,9 +1956,25 @@ fun AnalyticsScreen() {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Text("WCE INTELLIGENCE", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-            Text("Intelligence Analytics", color = WceTextColor, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-            Text("Performance from the permanent trade ledger", color = Muted, fontSize = 12.sp)
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(34.dp).clip(RoundedCornerShape(11.dp))
+                            .background(Blue.copy(alpha = 0.18f))
+                            .border(1.dp, Blue.copy(alpha = 0.30f), RoundedCornerShape(11.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.Analytics, null, tint = Cyan, modifier = Modifier.size(19.dp))
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column {
+                        Text("WCE INTELLIGENCE", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                        Text("PERFORMANCE CENTRE", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
+                    }
+                }
+                Text("Intelligence Analytics", color = WceTextColor, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Your trading performance, measured from the permanent ledger", color = Muted, fontSize = 12.sp)
+            }
         }
 
         if (loading) {
@@ -1507,16 +1994,23 @@ fun AnalyticsScreen() {
         } else {
             item {
                 GlassPanel {
-                    Text("PERFORMANCE PERIOD", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("PERFORMANCE PERIOD", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                            Text("Choose the reporting window", color = Muted, fontSize = 10.sp)
+                        }
+                        Icon(Icons.Default.CalendarMonth, null, tint = Cyan, modifier = Modifier.size(20.dp))
+                    }
+                    Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         listOf("Daily", "Weekly", "Monthly", "All-time").forEach { option ->
                             FilterChip(
                                 selected = period == option,
                                 onClick = { period = option },
-                                label = { Text(option, fontSize = 10.sp) },
+                                label = { Text(option, fontSize = 10.sp, fontWeight = FontWeight.SemiBold) },
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -1533,47 +2027,98 @@ fun AnalyticsScreen() {
                     )
                 }
             }
-
             item {
                 GlassPanel {
-                    Text("WIN RATE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    Text(
-                        "${"%.2f".format(java.util.Locale.US, rate)}%",
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("WIN RATE", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
+                            Text("Settled decision accuracy", color = Muted, fontSize = 10.sp)
+                        }
+                        Icon(Icons.Default.TrackChanges, null, tint = Cyan, modifier = Modifier.size(22.dp))
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(
+                            "${"%.2f".format(java.util.Locale.US, rate)}%",
+                            color = Cyan,
+                            fontSize = 42.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("$completed decisions", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(bottom = 8.dp))
+                    }
+                    LinearProgressIndicator(
+                        progress = { (rate / 100.0).toFloat().coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(8.dp)),
                         color = Cyan,
-                        fontSize = 38.sp,
-                        fontWeight = FontWeight.Bold
+                        trackColor = Color.White.copy(alpha = 0.13f)
                     )
-                    Text("$completed completed decisions • WAIT and pending excluded", color = Muted, fontSize = 11.sp)
+                    Text("Based on settled WIN and LOSS records. WAIT and pending signals are excluded.", color = Muted, fontSize = 10.sp)
                 }
             }
 
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     GlassPanel(Modifier.weight(1f)) {
-                        Text("WINS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        Text("$wins", color = Green, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.TrendingUp, null, tint = Green, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("WINS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+                        }
+                        Text("$wins", color = Green, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("Successful", color = Muted, fontSize = 9.sp)
                     }
                     GlassPanel(Modifier.weight(1f)) {
-                        Text("LOSSES", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        Text("$losses", color = Red, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.TrendingDown, null, tint = Red, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("LOSSES", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+                        }
+                        Text("$losses", color = Red, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("Unsuccessful", color = Muted, fontSize = 9.sp)
                     }
                 }
             }
 
             item {
                 GlassPanel {
-                    Text("NET PROFIT / LOSS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("NET PROFIT / LOSS", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                            Text("Actual recorded financial results", color = Muted, fontSize = 10.sp)
+                        }
+                        Icon(
+                            if (totalPnl >= 0) Icons.Default.AccountBalanceWallet else Icons.Default.Warning,
+                            null,
+                            tint = if (totalPnl >= 0) Green else Red,
+                            modifier = Modifier.size(23.dp)
+                        )
+                    }
+                    Spacer(Modifier.height(7.dp))
                     Text(
                         money(totalPnl),
                         color = if (totalPnl >= 0) Green else Red,
-                        fontSize = 29.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 31.sp,
+                        fontWeight = FontWeight.ExtraBold
                     )
-                    Text(
-                        "${monetaryRecords.size} trades with recorded financial values • ${missingFinancialCount} historical results lack recorded amounts",
-                        color = Muted,
-                        fontSize = 10.sp
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(7.dp).clip(CircleShape).background(if (totalPnl >= 0) Green else Red))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            "${monetaryRecords.size} trades with recorded financial values",
+                            color = Muted,
+                            fontSize = 10.sp
+                        )
+                    }
+                    if (missingFinancialCount > 0) {
+                        Spacer(Modifier.height(7.dp))
+                        Text(
+                            "$missingFinancialCount historical results have no recorded stake or payout. They are excluded from monetary P&L.",
+                            color = Gold,
+                            fontSize = 10.sp,
+                            lineHeight = 15.sp
+                        )
+                    }
                 }
             }
 
@@ -1583,7 +2128,8 @@ fun AnalyticsScreen() {
 
             item {
                 GlassPanel {
-                    Text("STRATEGY PERFORMANCE", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("STRATEGY PERFORMANCE", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp)
+                    Text("Compare results across your WCE engines", color = Muted, fontSize = 10.sp)
                     val strategies = periodRecords.map { it.strategy }.distinct().sorted()
                     if (strategies.isEmpty()) {
                         Text("No settled trades in this period.", color = Muted, fontSize = 12.sp)
@@ -1595,36 +2141,75 @@ fun AnalyticsScreen() {
                         val total = w + l
                         val percent = if (total > 0) w * 100.0 / total else 0.0
                         val strategyPnl = subset.sumOf { it.pnl ?: 0.0 }
-
-                        Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .padding(top = 10.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color.White.copy(alpha = if (WceDarkTheme) 0.045f else 0.55f))
+                                .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp))
+                                .padding(12.dp)
+                        ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(name, color = WceTextColor, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                Text(name, color = WceTextColor, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                                 Text(
-                                    "${"%.1f".format(java.util.Locale.US, percent)}% ($w W / $l L)",
-                                    color = Cyan,
-                                    fontSize = 10.sp
+                                    "${"%.1f".format(java.util.Locale.US, percent)}%",
+                                    color = if (percent >= 50.0) Green else Red,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.ExtraBold
                                 )
                             }
                             LinearProgressIndicator(
                                 progress = { if (total > 0) (w.toFloat() / total).coerceIn(0f, 1f) else 0f },
-                                modifier = Modifier.fillMaxWidth().padding(top = 5.dp),
-                                color = Blue,
-                                trackColor = Color.White.copy(alpha = 0.18f)
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                                color = if (percent >= 50.0) Green else Red,
+                                trackColor = Color.White.copy(alpha = 0.14f)
                             )
-                            Text("Net P&L: ${money(strategyPnl)}", color = Muted, fontSize = 10.sp)
+                            Spacer(Modifier.height(7.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("$w wins  •  $l losses", color = Muted, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                                Text(
+                                    "Net P&L: ${money(strategyPnl)}",
+                                    color = if (strategyPnl >= 0.0) Green else Red,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
-                }
-            }
-
             item {
                 GlassPanel {
-                    Text("ACCOUNTING NOTES", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Text(
-                        "Win rate uses settled WIN and LOSS records. Historical results without recorded stake and payout remain included in win rate but are excluded from monetary P&L. All reporting periods use Nigeria time (Africa/Lagos).",
-                        color = Muted,
-                        fontSize = 11.sp
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.VerifiedUser, null, tint = Cyan, modifier = Modifier.size(19.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("ACCOUNTING & DATA INTEGRITY", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.6.sp)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.Top) {
+                        Icon(Icons.Default.CheckCircle, null, tint = Green, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Column {
+                            Text("WIN-RATE RULE", color = WceTextColor, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text("Only settled WIN and LOSS records count. WAIT and pending signals are excluded.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(9.dp))
+                    Row(verticalAlignment = Alignment.Top) {
+                        Icon(Icons.Default.AccountBalance, null, tint = Gold, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Column {
+                            Text("FINANCIAL ACCURACY", color = WceTextColor, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text("Historical results without recorded stake and payout remain in win rate but are excluded from monetary P&L. Missing amounts are never treated as zero-value trades.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(9.dp))
+                    Row(verticalAlignment = Alignment.Top) {
+                        Icon(Icons.Default.Schedule, null, tint = Cyan, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Column {
+                            Text("REPORTING TIMEZONE", color = WceTextColor, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text("Daily, weekly and monthly reporting follows Nigeria time (Africa/Lagos).", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+                        }
+                    }
                 }
             }
         }
@@ -1695,9 +2280,19 @@ private fun AnalyticsPnlCharts(
     }
 
     GlassPanel {
-        Text("NET P&L BY PERIOD", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        Text(chartRange, color = Muted, fontSize = 10.sp)
-        Canvas(Modifier.fillMaxWidth().height(150.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.BarChart, null, tint = Cyan, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Column {
+                Text("NET P&L BY PERIOD", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.7.sp)
+                Text(chartRange, color = Muted, fontSize = 10.sp)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Best: ₦${String.format(java.util.Locale.US, "%,.2f", points.maxOf { it.pnl })}", color = Green, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+            Text("Lowest: ₦${String.format(java.util.Locale.US, "%,.2f", points.minOf { it.pnl })}", color = Red, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Canvas(Modifier.fillMaxWidth().height(170.dp)) {
             val zeroY = size.height / 2f
             drawLine(
                 color = Color.White.copy(alpha = 0.28f),
@@ -1724,9 +2319,21 @@ private fun AnalyticsPnlCharts(
     }
 
     GlassPanel {
-        Text("CUMULATIVE P&L", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        Text("Running total in settlement order", color = Muted, fontSize = 10.sp)
-        Canvas(Modifier.fillMaxWidth().height(150.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.ShowChart, null, tint = Cyan, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Column {
+                Text("CUMULATIVE P&L", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.7.sp)
+                Text("Running total in settlement order", color = Muted, fontSize = 10.sp)
+            }
+        }
+        Text(
+            "Current total: ₦${String.format(java.util.Locale.US, "%,.2f", cumulative.last())}",
+            color = if (cumulative.last() >= 0) Green else Red,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Canvas(Modifier.fillMaxWidth().height(170.dp)) {
             val low = minOf(0.0, cumulative.minOrNull() ?: 0.0)
             val high = maxOf(0.0, cumulative.maxOrNull() ?: 0.0)
             val range = (high - low).coerceAtLeast(1.0)
@@ -1774,14 +2381,43 @@ private fun ChartIndicator(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(13.dp))
-            .background(if (WceDarkTheme) Color.White.copy(alpha = 0.085f) else Color(0xFFEAF2FB))
-            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(13.dp))
-            .padding(11.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+            .clip(RoundedCornerShape(15.dp))
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        color.copy(alpha = if (WceDarkTheme) 0.13f else 0.10f),
+                        if (WceDarkTheme) Color.White.copy(alpha = 0.045f) else Color(0xFFF5F9FF)
+                    )
+                )
+            )
+            .border(1.dp, color.copy(alpha = 0.25f), RoundedCornerShape(15.dp))
+            .padding(horizontal = 12.dp, vertical = 13.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
-        Text(label, color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-        Text(value, color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(color)
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                label,
+                color = Muted,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.45.sp,
+                maxLines = 1
+            )
+        }
+        Text(
+            value,
+            color = color,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 1
+        )
     }
 }
 
@@ -1820,9 +2456,25 @@ fun ChartScreen(result: WceSignalResult?) {
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Text("WCE INTELLIGENCE", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-            Text("Market Charts", color = WceTextColor, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-            Text("Live market structure and indicator readings", color = Muted, fontSize = 12.sp)
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(34.dp).clip(RoundedCornerShape(11.dp))
+                            .background(Blue.copy(alpha = 0.18f))
+                            .border(1.dp, Blue.copy(alpha = 0.30f), RoundedCornerShape(11.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.ShowChart, null, tint = Cyan, modifier = Modifier.size(19.dp))
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column {
+                        Text("WCE INTELLIGENCE", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                        Text("MARKET ANALYSIS", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
+                    }
+                }
+                Text("Market Charts", color = WceTextColor, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Live price action, trend structure and engine indicators", color = Muted, fontSize = 12.sp)
+            }
         }
 
         item {
@@ -1833,21 +2485,76 @@ fun ChartScreen(result: WceSignalResult?) {
                     Text("CHART AWAITING DATA", color = WceTextColor, fontWeight = FontWeight.Bold)
                     Text("Generate a signal on Home to load real market candles here.", color = Muted, fontSize = 12.sp)
                 } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(result.market, color = WceTextColor, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                            Text("${result.strategy}  •  ${result.expiry}-minute analysis", color = Muted, fontSize = 11.sp)
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("SELECTED MARKET", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                                Text(result.market, color = WceTextColor, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                            }
+                            Column(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(
+                                        when (result.signal) {
+                                            "BUY" -> Green.copy(alpha = 0.15f)
+                                            "SELL" -> Red.copy(alpha = 0.15f)
+                                            else -> Gold.copy(alpha = 0.15f)
+                                        }
+                                    )
+                                    .border(
+                                        1.dp,
+                                        when (result.signal) {
+                                            "BUY" -> Green.copy(alpha = 0.35f)
+                                            "SELL" -> Red.copy(alpha = 0.35f)
+                                            else -> Gold.copy(alpha = 0.35f)
+                                        },
+                                        RoundedCornerShape(12.dp)
+                                    )
+                                    .padding(horizontal = 17.dp, vertical = 10.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text("WCE SIGNAL", color = Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                Text(
+                                    result.signal,
+                                    color = when (result.signal) {
+                                        "BUY" -> Green
+                                        "SELL" -> Red
+                                        else -> Gold
+                                    },
+                                    fontSize = 19.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
                         }
-                        Text(
-                            result.signal,
-                            color = when (result.signal) {
-                                "BUY" -> Green
-                                "SELL" -> Red
-                                else -> Gold
-                            },
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 17.sp
-                        )
+
+                        HorizontalDivider(color = Color.White.copy(alpha = 0.12f))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf(
+                                "STRATEGY" to result.strategy,
+                                "EXPIRY" to "${result.expiry} MIN",
+                                "CANDLES" to candles.size.toString()
+                            ).forEach { (label, value) ->
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(11.dp))
+                                        .background(Blue.copy(alpha = 0.09f))
+                                        .border(1.dp, Blue.copy(alpha = 0.18f), RoundedCornerShape(11.dp))
+                                        .padding(12.dp)
+                                ) {
+                                    Text(label, color = Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(value, color = WceTextColor, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                }
+                            }
+                        }
                     }
 
                     Spacer(Modifier.height(12.dp))
@@ -1862,8 +2569,8 @@ fun ChartScreen(result: WceSignalResult?) {
 
                     Canvas(
                         Modifier.fillMaxWidth()
-                            .height(270.dp)
-                            .clip(RoundedCornerShape(15.dp))
+                            .height(310.dp)
+                            .clip(RoundedCornerShape(18.dp))
                             .background(
                                 Brush.linearGradient(
                                     listOf(
@@ -1873,7 +2580,7 @@ fun ChartScreen(result: WceSignalResult?) {
                                     )
                                 )
                             )
-                            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(15.dp))
+                            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(18.dp))
                             .padding(10.dp)
                     ) {
                         val minPrice = candles.minOf { it.low }
@@ -1937,28 +2644,31 @@ fun ChartScreen(result: WceSignalResult?) {
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(7.dp).clip(CircleShape).background(Green))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Bullish", color = Muted, fontSize = 9.sp)
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(7.dp).clip(CircleShape).background(Red))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Bearish", color = Muted, fontSize = 9.sp)
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(7.dp).clip(CircleShape).background(Blue))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Fast MA", color = Muted, fontSize = 9.sp)
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(7.dp).clip(CircleShape).background(Color.White))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Slow MA", color = Muted, fontSize = 9.sp)
+                        listOf(
+                            "Bullish" to Green,
+                            "Bearish" to Red,
+                            "Fast MA" to Blue,
+                            "Slow MA" to Color.White
+                        ).forEach { (label, tint) ->
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(tint.copy(alpha = 0.09f))
+                                    .border(1.dp, tint.copy(alpha = 0.20f), RoundedCornerShape(10.dp))
+                                    .padding(horizontal = 5.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Box(
+                                    Modifier.size(6.dp).clip(CircleShape).background(tint)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text(label, color = Muted, fontSize = 8.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            }
                         }
                     }
 
@@ -1966,10 +2676,29 @@ fun ChartScreen(result: WceSignalResult?) {
                     Divider(color = Color.White.copy(alpha = 0.18f))
                     Spacer(Modifier.height(13.dp))
 
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("TECHNICAL INDICATORS", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                        Spacer(Modifier.weight(1f))
-                        Text("ENGINE DATA", color = Muted, fontSize = 9.sp)
+                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                if (isSmc) "SMC ENGINE READINGS" else "TECHNICAL INDICATORS",
+                                color = Cyan,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 1.1.sp
+                            )
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                if (isSmc) "SMART MONEY" else "ENGINE DATA",
+                                color = Muted,
+                                fontSize = 8.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Text(
+                            if (isSmc) "Market bias, structure and directional scores"
+                            else "Moving averages, momentum and signal confirmation",
+                            color = Muted,
+                            fontSize = 10.sp
+                        )
                     }
 
                     Spacer(Modifier.height(10.dp))
@@ -2034,11 +2763,38 @@ fun ChartScreen(result: WceSignalResult?) {
                     }
 
                     Spacer(Modifier.height(10.dp))
-                    Text(
-                        "Indicator values are supplied by the WCE engine. They are readings, not win-probability predictions.",
-                        color = Muted,
-                        fontSize = 10.sp
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(13.dp))
+                            .background(Blue.copy(alpha = 0.10f))
+                            .border(1.dp, Blue.copy(alpha = 0.22f), RoundedCornerShape(13.dp))
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Icon(
+                            Icons.Default.Info,
+                            contentDescription = null,
+                            tint = Cyan,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(9.dp))
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                "UNDERSTANDING INDICATORS",
+                                color = Cyan,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.8.sp
+                            )
+                            Text(
+                                "These values are technical readings supplied by the WCE engine. They describe market conditions and signal inputs; they are not win-probability predictions or guarantees of a trade outcome.",
+                                color = Muted,
+                                fontSize = 10.sp,
+                                lineHeight = 15.sp
+                            )
+                        }
+                    }
                 }
             }
         }

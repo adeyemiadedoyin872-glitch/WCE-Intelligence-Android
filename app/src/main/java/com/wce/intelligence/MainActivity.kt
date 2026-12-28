@@ -1051,7 +1051,6 @@ fun HomeScreen(
                 }
                 }
             }
-        }
 
         item {
             SectionHeading("CORE MODULES", "Your WCE environment")

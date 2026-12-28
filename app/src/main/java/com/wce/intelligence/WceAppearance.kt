@@ -17,7 +17,7 @@ val WceGlassColor: Color
     get() = if (WceDarkTheme) Color(0xFF1B3856) else Color(0xFFEAF3FC)
 
 val WceBackgroundColor: Color
-    get() = if (WceDarkTheme) Color(0xFF08182B) else Color(0xFFF1F6FC)
+    get() = if (WceDarkTheme) Color.Black else Color.White
 
 fun loadWceTheme(context: android.content.Context): Boolean {
     return context.getSharedPreferences("wce_appearance_settings", android.content.Context.MODE_PRIVATE)

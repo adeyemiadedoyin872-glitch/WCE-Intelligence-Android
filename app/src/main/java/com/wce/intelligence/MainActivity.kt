@@ -221,51 +221,9 @@ fun WceApp() {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            if (darkTheme) listOf(Color(0xFF0B2038), Navy, Color(0xFF050D18))
-                            else listOf(Color(0xFFF8FBFF), Color(0xFFF1F6FC), Color(0xFFE8F1FA))
-                        )
-                    )
+                    .background(if (darkTheme) Color.Black else Color.White)
                     .padding(padding)
             ) {
-                Image(
-                    painter = painterResource(
-                        id = when (page) {
-                            0 -> R.drawable.wce_bg_home
-                            1 -> R.drawable.wce_bg_charts
-                            2 -> R.drawable.wce_bg_analytics
-                            3 -> R.drawable.wce_bg_journal
-                            else -> R.drawable.wce_bg_settings
-                        }
-                    ),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                if (darkTheme) {
-                                    listOf(
-                                        Navy.copy(alpha = 0.20f),
-                                        Navy.copy(alpha = 0.46f),
-                                        Navy.copy(alpha = 0.72f)
-                                    )
-                                } else {
-                                    listOf(
-                                        Color.White.copy(alpha = 0.48f),
-                                        Color(0xFFF1F6FC).copy(alpha = 0.68f),
-                                        Color.White.copy(alpha = 0.82f)
-                                    )
-                                }
-                            )
-                        )
-                )
-
                 AnimatedContent(
                     targetState = page,
                     transitionSpec = {
@@ -340,6 +298,13 @@ fun SettingsScreen(darkTheme: Boolean, onThemeChange: (Boolean) -> Unit) {
                         Text("WCE INTELLIGENCE", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
                         Text("Settings", color = WceTextColor, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
                     }
+                    Spacer(Modifier.weight(1f))
+                    Image(
+                        painter = painterResource(R.drawable.wce_settings_robot),
+                        contentDescription = "WCE Settings robot",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(58.dp)
+                    )
                 }
                 Text("Personalize and manage your WCE experience.", color = Muted, fontSize = 12.sp)
             }
@@ -475,7 +440,7 @@ fun SettingsScreen(darkTheme: Boolean, onThemeChange: (Boolean) -> Unit) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("Application version", color = Muted, fontSize = 11.sp)
                         Spacer(Modifier.weight(1f))
-                        Text("0.1.0", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("0.2.0", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -628,6 +593,60 @@ fun HomeScreen(
                             }
                         }
                     }
+                }
+            }
+        }
+
+        item {
+            GlassPanel {
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Spacer(Modifier.height(16.dp))
+                Button(
+                    onClick = {
+                        if (!generating) {
+                            generating = true
+                            signalError = ""
+                            signalResult = null
+                            signalScope.launch {
+                                try {
+                                    val generated = SignalApi.generate(
+                                        context,
+                                        listOf("live", "ha", "smc")[strategy],
+                                        asset,
+                                        expiry
+                                    )
+                                    signalResult = generated
+                                    onSignalResult(generated)
+                                } catch (e: Exception) {
+                                    signalError = e.message ?: "Signal request failed."
+                                } finally {
+                                    generating = false
+                                }
+                            }
+                        }
+                    },
+                    enabled = engineConnected && SecureKeyStore.isPaired(context) && !generating,
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(15.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Blue,
+                        disabledContainerColor = Blue.copy(alpha = 0.22f)
+                    )
+                ) {
+                    Icon(if (generating) Icons.Default.Sync else Icons.Default.Bolt, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        if (generating) "Analysing..." else "Generate Signal",
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+                if (!engineConnected) {
+                    Spacer(Modifier.height(7.dp))
+                    Text("Connect the Termux engine before generating a signal.", color = Muted, fontSize = 10.sp)
+                } else if (!SecureKeyStore.isPaired(context)) {
+                    Spacer(Modifier.height(7.dp))
+                    Text("Securely pair this app in Settings before generating signals.", color = Muted, fontSize = 10.sp)
                 }
             }
         }
@@ -1021,53 +1040,6 @@ fun HomeScreen(
                         }
                     }
                 }
-                Spacer(Modifier.height(16.dp))
-                Button(
-                    onClick = {
-                        if (!generating) {
-                            generating = true
-                            signalError = ""
-                            signalResult = null
-                            signalScope.launch {
-                                try {
-                                    val generated = SignalApi.generate(
-                                        context,
-                                        listOf("live", "ha", "smc")[strategy],
-                                        asset,
-                                        expiry
-                                    )
-                                    signalResult = generated
-                                    onSignalResult(generated)
-                                } catch (e: Exception) {
-                                    signalError = e.message ?: "Signal request failed."
-                                } finally {
-                                    generating = false
-                                }
-                            }
-                        }
-                    },
-                    enabled = engineConnected && SecureKeyStore.isPaired(context) && !generating,
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    shape = RoundedCornerShape(15.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Blue,
-                        disabledContainerColor = Blue.copy(alpha = 0.22f)
-                    )
-                ) {
-                    Icon(if (generating) Icons.Default.Sync else Icons.Default.Bolt, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        if (generating) "Analysing..." else "Generate Signal",
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                }
-                if (!engineConnected) {
-                    Spacer(Modifier.height(7.dp))
-                    Text("Connect the Termux engine before generating a signal.", color = Muted, fontSize = 10.sp)
-                } else if (!SecureKeyStore.isPaired(context)) {
-                    Spacer(Modifier.height(7.dp))
-                    Text("Securely pair this app in Settings before generating signals.", color = Muted, fontSize = 10.sp)
                 }
             }
         }
@@ -1629,6 +1601,13 @@ fun JournalScreen() {
                     Text("WCE INTELLIGENCE", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.8.sp)
                     Text("PERMANENT RECORD", color = Muted, fontSize = 9.sp, letterSpacing = 1.2.sp)
                 }
+                Spacer(Modifier.weight(1f))
+                Image(
+                    painter = painterResource(R.drawable.wce_journal_robot),
+                    contentDescription = "WCE Journal robot",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(58.dp)
+                )
             }
             Spacer(Modifier.height(10.dp))
             Text("Trading Journal", color = WceTextColor, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
@@ -1970,6 +1949,13 @@ fun AnalyticsScreen() {
                         Text("WCE INTELLIGENCE", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                         Text("PERFORMANCE CENTRE", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
                     }
+                    Spacer(Modifier.weight(1f))
+                    Image(
+                        painter = painterResource(R.drawable.wce_analytics_robot),
+                        contentDescription = "WCE Analytics robot",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(58.dp)
+                    )
                 }
                 Text("Intelligence Analytics", color = WceTextColor, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
                 Text("Your trading performance, measured from the permanent ledger", color = Muted, fontSize = 12.sp)
@@ -2472,6 +2458,13 @@ fun ChartScreen(result: WceSignalResult?) {
                         Text("WCE INTELLIGENCE", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                         Text("MARKET ANALYSIS", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
                     }
+                    Spacer(Modifier.weight(1f))
+                    Image(
+                        painter = painterResource(R.drawable.wce_charts_robot),
+                        contentDescription = "WCE Charts robot",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(58.dp)
+                    )
                 }
                 Text("Market Charts", color = WceTextColor, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
                 Text("Live price action, trend structure and engine indicators", color = Muted, fontSize = 12.sp)

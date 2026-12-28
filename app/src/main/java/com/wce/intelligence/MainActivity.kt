@@ -607,167 +607,6 @@ fun HomeScreen(
 
         item {
             GlassPanel {
-                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Spacer(Modifier.height(16.dp))
-                Button(
-                    onClick = {
-                        if (!generating) {
-                            generating = true
-                            signalError = ""
-                            signalResult = null
-                            signalScope.launch {
-                                try {
-                                    val generated = SignalApi.generate(
-                                        context,
-                                        listOf("live", "ha", "smc")[strategy],
-                                        asset,
-                                        expiry
-                                    )
-                                    signalResult = generated
-                                    onSignalResult(generated)
-                                } catch (e: Exception) {
-                                    signalError = e.message ?: "Signal request failed."
-                                } finally {
-                                    generating = false
-                                }
-                            }
-                        }
-                    },
-                    enabled = engineConnected && SecureKeyStore.isPaired(context) && !generating,
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    shape = RoundedCornerShape(15.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Blue,
-                        disabledContainerColor = Blue.copy(alpha = 0.22f)
-                    )
-                ) {
-                    Icon(if (generating) Icons.Default.Sync else Icons.Default.Bolt, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        if (generating) "Analysing..." else "Generate Signal",
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                }
-                if (!engineConnected) {
-                    Spacer(Modifier.height(7.dp))
-                    Text("Connect the Termux engine before generating a signal.", color = Muted, fontSize = 10.sp)
-                } else if (!SecureKeyStore.isPaired(context)) {
-                    Spacer(Modifier.height(7.dp))
-                    Text("Securely pair this app in Settings before generating signals.", color = Muted, fontSize = 10.sp)
-                }
-            }
-        }
-        }
-
-        item {
-            GlassPanel {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("MONTHLY PROFIT", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-                    Text(
-                        when {
-                            monthRecords.isEmpty() -> "NO RECORDS"
-                            monthHasMissingPnl -> "Incomplete"
-                            else -> String.format(java.util.Locale.US, "₦%,.0f", monthPnl)
-                        },
-                        color = if (monthPnl >= 0) Green else Red,
-                        fontSize = 27.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            "${calendarMonth.month.name.lowercase().replaceFirstChar { it.uppercase() }} ${calendarMonth.year}" +
-                                if (monthHasMissingPnl) " · Incomplete records" else " · Settled results",
-                            color = Muted,
-                            fontSize = 11.sp,
-                            modifier = Modifier.weight(1f)
-                        )
-                        TextButton(
-                            onClick = {
-                                if (engineConnected && !refreshingPerformance) {
-                                    signalScope.launch {
-                                        refreshingPerformance = true
-                                        try {
-                                            performanceRecords = SignalApi.loadAnalytics(context)
-                                        } catch (_: Exception) {
-                                            signalError = "Could not refresh journal data."
-                                        } finally {
-                                            refreshingPerformance = false
-                                        }
-                                    }
-                                }
-                            },
-                            enabled = engineConnected && !refreshingPerformance
-                        ) {
-                            Text(if (refreshingPerformance) "Loading..." else "Refresh", color = Cyan)
-                        }
-                    }
-                    HorizontalDivider(color = if (WceDarkTheme) Color.White.copy(alpha = 0.08f) else Blue.copy(alpha = 0.16f))
-                    val weekdays = listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
-                    Row {
-                        weekdays.forEach { weekday ->
-                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                                Text(weekday, color = Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                    calendarCells.chunked(7).forEach { week ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                            week.forEach { day ->
-                                Box(
-                                    Modifier.weight(1f).height(49.dp)
-                                        .clip(RoundedCornerShape(9.dp))
-                                        .background(
-                                            if (day == null) Color.Transparent
-                                            else {
-                                                val date = calendarMonth.atDay(day)
-                                                val records = dailyRecords[date].orEmpty()
-                                                val pnlValues = records.mapNotNull { it.pnl }
-                                                when {
-                                                    records.isEmpty() -> Blue.copy(alpha = 0.07f)
-                                                    pnlValues.size != records.size -> Gold.copy(alpha = 0.13f)
-                                                    pnlValues.sum() > 0 -> Green.copy(alpha = 0.16f)
-                                                    pnlValues.sum() < 0 -> Red.copy(alpha = 0.16f)
-                                                    else -> Muted.copy(alpha = 0.12f)
-                                                }
-                                            }
-                                        ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (day != null) {
-                                        val records = dailyRecords[calendarMonth.atDay(day)].orEmpty()
-                                        val pnlValues = records.mapNotNull { it.pnl }
-                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Text("$day", color = WceTextColor, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                            if (records.isNotEmpty()) {
-                                                val complete = pnlValues.size == records.size
-                                                Text(
-                                                    if (!complete) "—" else
-                                                        (if (pnlValues.sum() >= 0) "+" else "−") +
-                                                            String.format(java.util.Locale.US, "%.0f", kotlin.math.abs(pnlValues.sum())),
-                                                    color = if (!complete) Gold else if (pnlValues.sum() >= 0) Green else Red,
-                                                    fontSize = 7.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    maxLines = 1
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("● Profit", color = Green, fontSize = 9.sp)
-                        Text("● Loss", color = Red, fontSize = 9.sp)
-                        Text("● Incomplete data", color = Gold, fontSize = 9.sp)
-                    }
-                }
-            }
-        }
-
-        item {
-            GlassPanel {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         Modifier.size(48.dp).clip(RoundedCornerShape(15.dp))
@@ -896,6 +735,61 @@ fun HomeScreen(
                     }
                 }
             }
+        }
+
+        item {
+            GlassPanel {
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Spacer(Modifier.height(16.dp))
+                Button(
+                    onClick = {
+                        if (!generating) {
+                            generating = true
+                            signalError = ""
+                            signalResult = null
+                            signalScope.launch {
+                                try {
+                                    val generated = SignalApi.generate(
+                                        context,
+                                        listOf("live", "ha", "smc")[strategy],
+                                        asset,
+                                        expiry
+                                    )
+                                    signalResult = generated
+                                    onSignalResult(generated)
+                                } catch (e: Exception) {
+                                    signalError = e.message ?: "Signal request failed."
+                                } finally {
+                                    generating = false
+                                }
+                            }
+                        }
+                    },
+                    enabled = engineConnected && SecureKeyStore.isPaired(context) && !generating,
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(15.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Blue,
+                        disabledContainerColor = Blue.copy(alpha = 0.22f)
+                    )
+                ) {
+                    Icon(if (generating) Icons.Default.Sync else Icons.Default.Bolt, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        if (generating) "Analysing..." else "Generate Signal",
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+                if (!engineConnected) {
+                    Spacer(Modifier.height(7.dp))
+                    Text("Connect the Termux engine before generating a signal.", color = Muted, fontSize = 10.sp)
+                } else if (!SecureKeyStore.isPaired(context)) {
+                    Spacer(Modifier.height(7.dp))
+                    Text("Securely pair this app in Settings before generating signals.", color = Muted, fontSize = 10.sp)
+                }
+            }
+        }
         }
 
         item {
@@ -1074,6 +968,112 @@ fun HomeScreen(
                 }
             }
         }
+        item {
+            GlassPanel {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("MONTHLY PROFIT", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                    Text(
+                        when {
+                            monthRecords.isEmpty() -> "NO RECORDS"
+                            monthHasMissingPnl -> "Incomplete"
+                            else -> String.format(java.util.Locale.US, "₦%,.0f", monthPnl)
+                        },
+                        color = if (monthPnl >= 0) Green else Red,
+                        fontSize = 27.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "${calendarMonth.month.name.lowercase().replaceFirstChar { it.uppercase() }} ${calendarMonth.year}" +
+                                if (monthHasMissingPnl) " · Incomplete records" else " · Settled results",
+                            color = Muted,
+                            fontSize = 11.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(
+                            onClick = {
+                                if (engineConnected && !refreshingPerformance) {
+                                    signalScope.launch {
+                                        refreshingPerformance = true
+                                        try {
+                                            performanceRecords = SignalApi.loadAnalytics(context)
+                                        } catch (_: Exception) {
+                                            signalError = "Could not refresh journal data."
+                                        } finally {
+                                            refreshingPerformance = false
+                                        }
+                                    }
+                                }
+                            },
+                            enabled = engineConnected && !refreshingPerformance
+                        ) {
+                            Text(if (refreshingPerformance) "Loading..." else "Refresh", color = Cyan)
+                        }
+                    }
+                    HorizontalDivider(color = if (WceDarkTheme) Color.White.copy(alpha = 0.08f) else Blue.copy(alpha = 0.16f))
+                    val weekdays = listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
+                    Row {
+                        weekdays.forEach { weekday ->
+                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                Text(weekday, color = Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                    calendarCells.chunked(7).forEach { week ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            week.forEach { day ->
+                                Box(
+                                    Modifier.weight(1f).height(49.dp)
+                                        .clip(RoundedCornerShape(9.dp))
+                                        .background(
+                                            if (day == null) Color.Transparent
+                                            else {
+                                                val date = calendarMonth.atDay(day)
+                                                val records = dailyRecords[date].orEmpty()
+                                                val pnlValues = records.mapNotNull { it.pnl }
+                                                when {
+                                                    records.isEmpty() -> Blue.copy(alpha = 0.07f)
+                                                    pnlValues.size != records.size -> Gold.copy(alpha = 0.13f)
+                                                    pnlValues.sum() > 0 -> Green.copy(alpha = 0.16f)
+                                                    pnlValues.sum() < 0 -> Red.copy(alpha = 0.16f)
+                                                    else -> Muted.copy(alpha = 0.12f)
+                                                }
+                                            }
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (day != null) {
+                                        val records = dailyRecords[calendarMonth.atDay(day)].orEmpty()
+                                        val pnlValues = records.mapNotNull { it.pnl }
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text("$day", color = WceTextColor, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                            if (records.isNotEmpty()) {
+                                                val complete = pnlValues.size == records.size
+                                                Text(
+                                                    if (!complete) "—" else
+                                                        (if (pnlValues.sum() >= 0) "+" else "−") +
+                                                            String.format(java.util.Locale.US, "%.0f", kotlin.math.abs(pnlValues.sum())),
+                                                    color = if (!complete) Gold else if (pnlValues.sum() >= 0) Green else Red,
+                                                    fontSize = 7.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    maxLines = 1
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("● Profit", color = Green, fontSize = 9.sp)
+                        Text("● Loss", color = Red, fontSize = 9.sp)
+                        Text("● Incomplete data", color = Gold, fontSize = 9.sp)
+                    }
+                }
+            }
+        }
+
     }
 }
 
@@ -1207,6 +1207,10 @@ fun WceMarketSelector(
 ) {
     var expanded by remember { mutableStateOf(false) }
     var activeMarket by remember { mutableIntStateOf(market) }
+
+    LaunchedEffect(market) {
+        activeMarket = market
+    }
     var search by remember { mutableStateOf("") }
     val favourites = remember { mutableStateListOf<String>() }
 

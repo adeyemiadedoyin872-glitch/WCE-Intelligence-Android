@@ -432,6 +432,18 @@ fun SettingsScreen(darkTheme: Boolean, onThemeChange: (Boolean) -> Unit) {
                         Text("ABOUT WCE", color = WceTextColor, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.height(12.dp))
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.wce_master_logo),
+                            contentDescription = "WCE Intelligence master logo",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(104.dp)
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
                     Text("WCE Intelligence", color = WceTextColor, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
                     Text("Android application · Local Termux integration", color = Muted, fontSize = 11.sp)
                     Spacer(Modifier.height(8.dp))
@@ -555,16 +567,12 @@ fun HomeScreen(
                         Text("Command Centre", color = WceTextColor, fontSize = 27.sp, fontWeight = FontWeight.Bold)
                         Text("Your trading intelligence workspace", color = Muted, fontSize = 12.sp)
                     }
-                    Box(
-                        Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(Brush.linearGradient(listOf(Blue, Color(0xFF173B68))))
-                            .border(1.dp, Cyan.copy(alpha = 0.5f), RoundedCornerShape(16.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.Bolt, null, tint = Color.White, modifier = Modifier.size(26.dp))
-                    }
+                    Image(
+                        painter = painterResource(R.drawable.wce_master_logo),
+                        contentDescription = "WCE Intelligence master logo",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(64.dp)
+                    )
                 }
 
                 GlassPanel {

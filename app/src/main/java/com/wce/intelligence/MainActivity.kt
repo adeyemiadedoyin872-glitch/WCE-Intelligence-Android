@@ -658,6 +658,7 @@ fun HomeScreen(
                 }
             }
         }
+        }
 
         item {
             GlassPanel {

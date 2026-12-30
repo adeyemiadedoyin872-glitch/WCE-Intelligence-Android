@@ -8,16 +8,16 @@ import androidx.compose.ui.graphics.Color
 var WceDarkTheme by mutableStateOf(true)
 
 val WceTextColor: Color
-    get() = if (WceDarkTheme) Color.White else Color(0xFF142B43)
+    get() = if (WceDarkTheme) Color(0xFFF4F8FF) else Color(0xFF142B43)
 
 val WceSecondaryText: Color
-    get() = if (WceDarkTheme) Color(0xFFB5CBE0) else Color(0xFF526A82)
+    get() = if (WceDarkTheme) Color(0xFFA9C4DF) else Color(0xFF526A82)
 
 val WceGlassColor: Color
-    get() = if (WceDarkTheme) Color(0xFF1B3856) else Color(0xFFEAF3FC)
+    get() = if (WceDarkTheme) Color(0xD91A3552) else Color(0xFFEAF3FC)
 
 val WceBackgroundColor: Color
-    get() = if (WceDarkTheme) Color.Black else Color.White
+    get() = if (WceDarkTheme) Color(0xFF07111F) else Color.White
 
 fun loadWceTheme(context: android.content.Context): Boolean {
     return context.getSharedPreferences("wce_appearance_settings", android.content.Context.MODE_PRIVATE)

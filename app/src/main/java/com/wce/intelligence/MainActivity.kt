@@ -153,11 +153,24 @@ fun WceApp() {
             bottomBar = {
                 NavigationBar(
                     modifier = Modifier
-                        .padding(horizontal = 10.dp, vertical = 7.dp)
-                        .clip(RoundedCornerShape(24.dp))
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                        .shadow(30.dp, RoundedCornerShape(30.dp))
+                        .clip(RoundedCornerShape(30.dp))
+                        .border(
+                            1.dp,
+                            Brush.linearGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.48f),
+                                    Cyan.copy(alpha = 0.34f),
+                                    Blue.copy(alpha = 0.20f),
+                                    Color.White.copy(alpha = 0.12f)
+                                )
+                            ),
+                            RoundedCornerShape(30.dp)
+                        )
                         .background(
                             Brush.linearGradient(
-                                if (darkTheme) listOf(Color(0xF02B5275), Color(0xF01A3552), Color(0xF0274968))
+                                if (darkTheme) listOf(Color(0xD91B3B5A), Color(0xCC102943), Color(0xD91A3A59))
                                 else listOf(Color(0xF7E4F0FF), Color(0xF0C9DDF2), Color(0xF7B7D2EC))
                             )
                         )
@@ -221,7 +234,7 @@ fun WceApp() {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(if (darkTheme) Color.Black else Color.White)
+                    .background(Navy)
                     .padding(padding)
             ) {
                 AnimatedContent(
@@ -310,7 +323,7 @@ fun SettingsScreen(darkTheme: Boolean, onThemeChange: (Boolean) -> Unit) {
             }
 
             item {
-                GlassPanel {
+                LiquidGlassSurface {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Palette, null, tint = Blue, modifier = Modifier.size(21.dp))
                         Spacer(Modifier.width(10.dp))
@@ -349,7 +362,7 @@ fun SettingsScreen(darkTheme: Boolean, onThemeChange: (Boolean) -> Unit) {
                     Row(
                         Modifier.fillMaxWidth()
                             .clip(RoundedCornerShape(15.dp))
-                            .background(if (darkTheme) Color(0xFF102A45) else Color(0xFFF4F8FD))
+                            .background(if (darkTheme) Glass else Color(0xFFF4F8FD))
                             .border(1.dp, Blue.copy(alpha = 0.3f), RoundedCornerShape(15.dp))
                             .padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -367,7 +380,7 @@ fun SettingsScreen(darkTheme: Boolean, onThemeChange: (Boolean) -> Unit) {
             }
 
             item {
-                GlassPanel {
+                LiquidGlassSurface {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
@@ -396,7 +409,7 @@ fun SettingsScreen(darkTheme: Boolean, onThemeChange: (Boolean) -> Unit) {
             }
 
             item {
-                GlassPanel {
+                LiquidGlassSurface {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Rule, null, tint = Cyan, modifier = Modifier.size(21.dp))
                         Spacer(Modifier.width(10.dp))
@@ -425,7 +438,7 @@ fun SettingsScreen(darkTheme: Boolean, onThemeChange: (Boolean) -> Unit) {
             }
 
             item {
-                GlassPanel {
+                LiquidGlassSurface {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Info, null, tint = Blue, modifier = Modifier.size(21.dp))
                         Spacer(Modifier.width(10.dp))
@@ -564,19 +577,60 @@ fun HomeScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("WCE INTELLIGENCE", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                        Text("Command Centre", color = WceTextColor, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                        Text("Command Centre", color = WceTextColor, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
                         Text("Your trading intelligence workspace", color = Muted, fontSize = 12.sp)
                     }
-                    Image(
-                        painter = painterResource(R.drawable.wce_master_logo),
-                        contentDescription = "WCE Intelligence master logo",
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(64.dp)
-                    )
+                    Box(
+                        Modifier
+                            .size(76.dp)
+                            .clip(RoundedCornerShape(23.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(
+                                        Color(0x6636BFFF),
+                                        Color(0x33206BBA),
+                                        Color(0x5530E5FF)
+                                    )
+                                )
+                            )
+                            .border(
+                                1.dp,
+                                Brush.linearGradient(
+                                    listOf(
+                                        Color.White.copy(alpha = 0.55f),
+                                        Cyan.copy(alpha = 0.45f),
+                                        Blue.copy(alpha = 0.25f)
+                                    )
+                                ),
+                                RoundedCornerShape(23.dp)
+                            )
+                            .padding(8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.wce_master_logo),
+                            contentDescription = "WCE Intelligence master logo",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                 }
 
-                GlassPanel {
-                    Text("CURRENT MARKET", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
+                LiquidGlassSurface(
+                    modifier = Modifier
+                        .border(
+                            1.dp,
+                            Brush.linearGradient(
+                                listOf(
+                                    Cyan.copy(alpha = 0.42f),
+                                    Blue.copy(alpha = 0.16f),
+                                    Color.White.copy(alpha = 0.24f)
+                                )
+                            ),
+                            RoundedCornerShape(25.dp)
+                        )
+                ) {
+                    Text("CURRENT MARKET", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.8.sp)
                     Spacer(Modifier.height(7.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -606,11 +660,24 @@ fun HomeScreen(
         }
 
         item {
-            GlassPanel {
+            LiquidGlassSurface {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
-                        Modifier.size(48.dp).clip(RoundedCornerShape(15.dp))
-                            .background((if (engineConnected) Green else Red).copy(alpha = 0.13f)),
+                        Modifier.size(52.dp)
+                            .clip(RoundedCornerShape(17.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(
+                                        (if (engineConnected) Green else Red).copy(alpha = 0.25f),
+                                        (if (engineConnected) Cyan else Red).copy(alpha = 0.08f)
+                                    )
+                                )
+                            )
+                            .border(
+                                1.dp,
+                                (if (engineConnected) Green else Red).copy(alpha = 0.42f),
+                                RoundedCornerShape(17.dp)
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -673,8 +740,30 @@ fun HomeScreen(
             }
         }
         item {
-            SectionHeading("SIGNAL WORKSPACE", "Choose your trading intelligence")
-            GlassPanel {
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(
+                    "SIGNAL WORKSPACE",
+                    color = Cyan,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 2.sp
+                )
+                Text(
+                    "Choose your trading intelligence",
+                    color = WceTextColor,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Box(
+                    Modifier
+                        .padding(top = 3.dp)
+                        .width(54.dp)
+                        .height(2.dp)
+                        .clip(CircleShape)
+                        .background(Brush.horizontalGradient(listOf(Cyan, Blue, Color.Transparent)))
+                )
+            }
+            LiquidGlassSurface {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("ANALYSIS ENGINE", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
@@ -685,7 +774,15 @@ fun HomeScreen(
                 Spacer(Modifier.height(15.dp))
                 Text("STRATEGY", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                 Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color.White.copy(alpha = if (WceDarkTheme) 0.035f else 0.45f))
+                        .border(1.dp, Cyan.copy(alpha = 0.18f), RoundedCornerShape(16.dp))
+                        .padding(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
                     SelectChip("Original WCE", strategy == 0, Modifier.weight(1f)) { onStrategy(0) }
                     SelectChip("Heiken Ashi", strategy == 1, Modifier.weight(1f)) { onStrategy(1) }
                     SelectChip("SMC", strategy == 2, Modifier.weight(0.65f)) { onStrategy(2) }
@@ -738,7 +835,7 @@ fun HomeScreen(
         }
 
         item {
-            GlassPanel {
+            LiquidGlassSurface {
                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Spacer(Modifier.height(16.dp))
                 Button(
@@ -766,10 +863,24 @@ fun HomeScreen(
                         }
                     },
                     enabled = engineConnected && SecureKeyStore.isPaired(context) && !generating,
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    shape = RoundedCornerShape(15.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp)
+                        .shadow(12.dp, RoundedCornerShape(17.dp))
+                        .border(
+                            1.dp,
+                            Brush.linearGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.48f),
+                                    Cyan.copy(alpha = 0.48f),
+                                    Blue.copy(alpha = 0.22f)
+                                )
+                            ),
+                            RoundedCornerShape(17.dp)
+                        ),
+                    shape = RoundedCornerShape(17.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Blue,
+                        containerColor = Color(0xFF167DFF),
                         disabledContainerColor = Blue.copy(alpha = 0.22f)
                     )
                 ) {
@@ -794,7 +905,7 @@ fun HomeScreen(
 
         item {
             SectionHeading("SIGNAL PREVIEW", if (generating) "Analysing market data..." else "Live engine results")
-            GlassPanel {
+            LiquidGlassSurface {
                 val resultColor = when (signalResult?.signal) {
                     "BUY" -> Green
                     "SELL" -> Red
@@ -815,10 +926,28 @@ fun HomeScreen(
                     Box(
                         Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(resultColor.copy(alpha = 0.12f))
-                            .border(1.dp, resultColor.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
-                            .padding(vertical = 20.dp),
+                            .clip(RoundedCornerShape(23.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(
+                                        resultColor.copy(alpha = 0.22f),
+                                        resultColor.copy(alpha = 0.07f),
+                                        Color.White.copy(alpha = if (WceDarkTheme) 0.035f else 0.35f)
+                                    )
+                                )
+                            )
+                            .border(
+                                1.dp,
+                                Brush.linearGradient(
+                                    listOf(
+                                        resultColor.copy(alpha = 0.75f),
+                                        Cyan.copy(alpha = 0.28f),
+                                        resultColor.copy(alpha = 0.25f)
+                                    )
+                                ),
+                                RoundedCornerShape(23.dp)
+                            )
+                            .padding(vertical = 25.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -956,7 +1085,7 @@ fun HomeScreen(
         }
 
         item {
-            GlassPanel {
+            LiquidGlassSurface {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.VerifiedUser, null, tint = Green, modifier = Modifier.size(21.dp))
                     Spacer(Modifier.width(9.dp))
@@ -969,7 +1098,7 @@ fun HomeScreen(
             }
         }
         item {
-            GlassPanel {
+            LiquidGlassSurface {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("MONTHLY PROFIT", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                     Text(
@@ -1078,21 +1207,34 @@ fun HomeScreen(
 }
 
 @Composable
-fun GlassPanel(
+fun LiquidGlassSurface(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val shape = RoundedCornerShape(25.dp)
+
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(18.dp, RoundedCornerShape(23.dp))
-            .clip(RoundedCornerShape(23.dp))
+            .graphicsLayer {
+                shape = shape
+                clip = true
+                shadowElevation = 22.dp.toPx()
+            }
             .background(
                 Brush.linearGradient(
                     if (WceDarkTheme) {
-                        listOf(Color(0xE02B5275), Color(0xD51A3552), Color(0xE026496A))
+                        listOf(
+                            Color(0xC91B3C60),
+                            Color(0xA9102038),
+                            Color(0xC51A4164)
+                        )
                     } else {
-                        listOf(Color(0xF7FFFFFF), Color(0xEAF0F8FF), Color(0xF7DCEBFA))
+                        listOf(
+                            Color(0xF7FFFFFF),
+                            Color(0xEAF0F8FF),
+                            Color(0xF7DCEBFA)
+                        )
                     }
                 )
             )
@@ -1100,12 +1242,21 @@ fun GlassPanel(
                 1.dp,
                 Brush.linearGradient(
                     if (WceDarkTheme) {
-                        listOf(Color.White.copy(alpha = 0.30f), Blue.copy(alpha = 0.32f), Cyan.copy(alpha = 0.12f))
+                        listOf(
+                            Color.White.copy(alpha = 0.38f),
+                            Cyan.copy(alpha = 0.30f),
+                            Blue.copy(alpha = 0.48f),
+                            Color.White.copy(alpha = 0.10f)
+                        )
                     } else {
-                        listOf(Color.White.copy(alpha = 0.95f), Blue.copy(alpha = 0.35f), Color(0xFFB5D2EF))
+                        listOf(
+                            Color.White.copy(alpha = 0.95f),
+                            Blue.copy(alpha = 0.35f),
+                            Color(0xFFB5D2EF)
+                        )
                     }
                 ),
-                RoundedCornerShape(23.dp)
+                shape
             )
             .padding(17.dp),
         content = content
@@ -1427,7 +1578,7 @@ fun PlaceholderScreen(title: String, description: String) {
         Modifier.fillMaxSize().padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
-        GlassPanel {
+        LiquidGlassSurface {
             Icon(Icons.Default.AutoAwesome, null, tint = Cyan, modifier = Modifier.size(34.dp))
             Spacer(Modifier.height(14.dp))
             Text(title, color = WceTextColor, fontSize = 25.sp, fontWeight = FontWeight.Bold)
@@ -1626,7 +1777,7 @@ fun JournalScreen() {
             Text("Every signal. Every decision. Preserved in your journal.", color = Muted, fontSize = 12.sp)
         }
         item {
-            GlassPanel {
+            LiquidGlassSurface {
                 val waitCount = records.count { it.direction.equals("WAIT", ignoreCase = true) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -1667,14 +1818,14 @@ fun JournalScreen() {
             }
         }
         if (loading) {
-            item { GlassPanel { CircularProgressIndicator(color = Cyan); Text("Loading your journal...", color = Muted) } }
+            item { LiquidGlassSurface { CircularProgressIndicator(color = Cyan); Text("Loading your journal...", color = Muted) } }
         }
         if (error.isNotBlank()) {
-            item { GlassPanel { Text(error, color = Red); Text("Check that Termux is running and the app is paired.", color = Muted, fontSize = 11.sp) } }
+            item { LiquidGlassSurface { Text(error, color = Red); Text("Check that Termux is running and the app is paired.", color = Muted, fontSize = 11.sp) } }
         }
         if (!loading && error.isBlank() && visibleRecords.isEmpty()) {
             item {
-                GlassPanel {
+                LiquidGlassSurface {
                     Icon(Icons.Default.MenuBook, null, tint = Cyan, modifier = Modifier.size(34.dp))
                     Text("No journal records yet", color = WceTextColor, fontWeight = FontWeight.Bold)
                     Text("Generate signals from Home. They will appear here automatically.", color = Muted, fontSize = 12.sp)
@@ -1683,7 +1834,7 @@ fun JournalScreen() {
         }
         items(visibleRecords.size) { index ->
             val record = visibleRecords[index]
-            GlassPanel {
+            LiquidGlassSurface {
                 Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     val directionColor = when (record.direction.uppercase()) {
                         "BUY" -> Green
@@ -1976,21 +2127,21 @@ fun AnalyticsScreen() {
 
         if (loading) {
             item {
-                GlassPanel {
+                LiquidGlassSurface {
                     CircularProgressIndicator(color = Cyan)
                     Text("Calculating performance...", color = Muted)
                 }
             }
         } else if (error.isNotBlank()) {
             item {
-                GlassPanel {
+                LiquidGlassSurface {
                     Text(error, color = Red)
                     Text("Check Termux and secure pairing.", color = Muted, fontSize = 11.sp)
                 }
             }
         } else {
             item {
-                GlassPanel {
+                LiquidGlassSurface {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text("PERFORMANCE PERIOD", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
@@ -2025,7 +2176,7 @@ fun AnalyticsScreen() {
                 }
             }
             item {
-                GlassPanel {
+                LiquidGlassSurface {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text("WIN RATE", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
@@ -2056,7 +2207,7 @@ fun AnalyticsScreen() {
 
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GlassPanel(Modifier.weight(1f)) {
+                    LiquidGlassSurface(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.TrendingUp, null, tint = Green, modifier = Modifier.size(17.dp))
                             Spacer(Modifier.width(6.dp))
@@ -2065,7 +2216,7 @@ fun AnalyticsScreen() {
                         Text("$wins", color = Green, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
                         Text("Successful", color = Muted, fontSize = 9.sp)
                     }
-                    GlassPanel(Modifier.weight(1f)) {
+                    LiquidGlassSurface(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.TrendingDown, null, tint = Red, modifier = Modifier.size(17.dp))
                             Spacer(Modifier.width(6.dp))
@@ -2078,7 +2229,7 @@ fun AnalyticsScreen() {
             }
 
             item {
-                GlassPanel {
+                LiquidGlassSurface {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text("NET PROFIT / LOSS", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
@@ -2124,7 +2275,7 @@ fun AnalyticsScreen() {
             }
 
             item {
-                GlassPanel {
+                LiquidGlassSurface {
                     Text("STRATEGY PERFORMANCE", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp)
                     Text("Compare results across your WCE engines", color = Muted, fontSize = 10.sp)
                     val strategies = periodRecords.map { it.strategy }.distinct().sorted()
@@ -2176,7 +2327,7 @@ fun AnalyticsScreen() {
                 }
             }
             item {
-                GlassPanel {
+                LiquidGlassSurface {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.VerifiedUser, null, tint = Cyan, modifier = Modifier.size(19.dp))
                         Spacer(Modifier.width(8.dp))
@@ -2260,7 +2411,7 @@ private fun AnalyticsPnlCharts(
     }
 
     if (points.isEmpty()) {
-        GlassPanel {
+        LiquidGlassSurface {
             Text("FINANCIAL PERFORMANCE CHARTS", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Text(
                 "No trades with recorded financial amounts in this period. Historical results without stake and payout are not plotted as zero.",
@@ -2278,7 +2429,7 @@ private fun AnalyticsPnlCharts(
         else -> "Each bar represents one calendar month"
     }
 
-    GlassPanel {
+    LiquidGlassSurface {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.BarChart, null, tint = Cyan, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
@@ -2317,7 +2468,7 @@ private fun AnalyticsPnlCharts(
         Text("Green = profit   •   Red = loss", color = Muted, fontSize = 10.sp)
     }
 
-    GlassPanel {
+    LiquidGlassSurface {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.ShowChart, null, tint = Cyan, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
@@ -2484,7 +2635,7 @@ fun ChartScreen(result: WceSignalResult?) {
         }
 
         item {
-            GlassPanel {
+            LiquidGlassSurface {
                 if (result == null || candles.isEmpty()) {
                     Icon(Icons.Default.ShowChart, null, tint = Cyan, modifier = Modifier.size(38.dp))
                     Spacer(Modifier.height(12.dp))
@@ -2536,7 +2687,7 @@ fun ChartScreen(result: WceSignalResult?) {
                             }
                         }
 
-                        HorizontalDivider(color = Color.White.copy(alpha = 0.12f))
+                        HorizontalDivider(color = Color.White.copy(alpha = 0.24f))
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),

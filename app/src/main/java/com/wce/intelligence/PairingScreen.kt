@@ -41,7 +41,7 @@ fun PairingScreen() {
         Text("Secure Pairing", color = WceTextColor, fontSize = 27.sp)
         Text("Connect this app to your private Termux engine.", color = Muted, fontSize = 13.sp)
 
-        GlassPanel {
+        LiquidGlassSurface {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Security, null, tint = Green)
                 Spacer(Modifier.width(10.dp))
@@ -127,7 +127,7 @@ fun PairingScreen() {
             }
         }
 
-        GlassPanel {
+        LiquidGlassSurface {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Lock, null, tint = Green)
                 Spacer(Modifier.width(10.dp))

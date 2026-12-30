@@ -1211,13 +1211,13 @@ fun LiquidGlassSurface(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val shape = RoundedCornerShape(25.dp)
+    val glassShape = RoundedCornerShape(25.dp)
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .graphicsLayer {
-                shape = shape
+                shape = glassShape
                 clip = true
                 shadowElevation = 22.dp.toPx()
             }

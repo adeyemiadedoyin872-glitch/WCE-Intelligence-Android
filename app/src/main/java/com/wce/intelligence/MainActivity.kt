@@ -50,11 +50,11 @@ import java.net.URL
 import org.json.JSONObject
 
 val Navy: Color get() = WceBackgroundColor
-val Blue = Color(0xFF459BFF)
-val Cyan = Color(0xFF75E5FF)
-val Green = Color(0xFF35F0AE)
+val Blue = Color(0xFF167DFF)
+val Cyan = Color(0xFF20D9FF)
+val Green = Color(0xFF00E58A)
 val Red = Color(0xFFFF647A)
-val Gold = Color(0xFFFFD477)
+val Gold = Color(0xFFFFC52E)
 val Glass: Color get() = WceGlassColor
 val Muted: Color get() = WceSecondaryText
 

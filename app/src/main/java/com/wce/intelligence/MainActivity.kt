@@ -1256,7 +1256,7 @@ fun LiquidGlassSurface(
                         )
                     }
                 ),
-                shape
+                glassShape
             )
             .padding(17.dp),
         content = content

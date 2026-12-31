@@ -262,10 +262,10 @@ object SignalApi {
         payoutRate: Double? = null
     ): Boolean = withContext(Dispatchers.IO) {
         val result = outcome.uppercase()
-        require(result in listOf("WIN", "LOSS", "WAIT")) {
-            "Result must be WIN, LOSS or WAIT."
+        require(result in listOf("WIN", "LOSS", "DRAW", "WAIT")) {
+            "Result must be WIN, LOSS, DRAW or WAIT."
         }
-        if (result == "WIN" || result == "LOSS") {
+        if (result == "WIN" || result == "LOSS" || result == "DRAW") {
             require(stake != null && stake.isFinite() && stake > 0) {
                 "Enter a valid stake greater than zero."
             }
@@ -294,7 +294,7 @@ object SignalApi {
                 .put("signal_id", signalId)
                 .put("outcome", result)
 
-            if (result == "WIN" || result == "LOSS") request.put("stake", stake)
+            if (result == "WIN" || result == "LOSS" || result == "DRAW") request.put("stake", stake)
             if (result == "WIN") request.put("payout_rate", payoutRate)
 
             connection.outputStream.use {

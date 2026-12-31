@@ -1983,6 +1983,7 @@ fun JournalScreen() {
                         "WIN" -> Green
                         "LOSS" -> Red
                         "WAIT" -> Muted
+                        "DRAW" -> Cyan
                         else -> Gold
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2074,6 +2075,18 @@ fun JournalScreen() {
                         ) { Text("LOSS", color = Color.White, fontWeight = FontWeight.ExtraBold) }
                         OutlinedButton(
                             onClick = {
+                                settlementSignalId = record.signalId
+                                settlementOutcome = "DRAW"
+                                stakeInput = ""
+                                payoutInput = ""
+                                showSettlementDialog = true
+                            },
+                            modifier = Modifier.weight(1f).height(44.dp),
+                            enabled = savingId != record.signalId,
+                            shape = RoundedCornerShape(12.dp)
+                        ) { Text("DRAW", color = Cyan, fontWeight = FontWeight.Bold) }
+                        OutlinedButton(
+                            onClick = {
                                 savingId = record.signalId
                                 scope.launch {
                                     try {
@@ -2094,21 +2107,21 @@ fun JournalScreen() {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Cyan)
                     }
                 }
-                if (record.outcome == "WIN" || record.outcome == "LOSS") {
+                if (record.outcome == "WIN" || record.outcome == "LOSS" || record.outcome == "DRAW") {
                     Column(
                         modifier = Modifier.fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
                             .background(
                                 Brush.verticalGradient(
                                     listOf(
-                                        (if (record.outcome == "WIN") Green else Red).copy(alpha = 0.12f),
+                                        (when (record.outcome) { "WIN" -> Green; "LOSS" -> Red; else -> Cyan }).copy(alpha = 0.12f),
                                         Color.White.copy(alpha = 0.035f)
                                     )
                                 )
                             )
                             .border(
                                 1.dp,
-                                (if (record.outcome == "WIN") Green else Red).copy(alpha = 0.22f),
+                                (when (record.outcome) { "WIN" -> Green; "LOSS" -> Red; else -> Cyan }).copy(alpha = 0.22f),
                                 RoundedCornerShape(16.dp)
                             )
                             .padding(14.dp),
@@ -2117,7 +2130,7 @@ fun JournalScreen() {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.AccountBalanceWallet, null, tint = Cyan, modifier = Modifier.size(17.dp))
                             Text("TRADE ACCOUNTING", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp, modifier = Modifier.padding(start = 7.dp).weight(1f))
-                            Text(record.outcome.orEmpty(), color = if (record.outcome == "WIN") Green else Red, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(record.outcome.orEmpty(), color = when (record.outcome) { "WIN" -> Green; "LOSS" -> Red; else -> Cyan }, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Column(Modifier.weight(1f)) {
@@ -2132,8 +2145,8 @@ fun JournalScreen() {
                         HorizontalDivider(color = Color.White.copy(alpha = 0.09f))
                         if (record.pnl != null) {
                             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text("NET PROFIT / LOSS", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                Text("${if (record.pnl >= 0) "+" else ""}₦${String.format(java.util.Locale.US, "%,.2f", record.pnl)}", color = if (record.pnl >= 0) Green else Red, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                                Text(if (record.outcome == "DRAW") "NET RESULT — DRAW" else "NET PROFIT / LOSS", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text("${if (record.outcome == "DRAW") "" else if (record.pnl >= 0) "+" else ""}₦${String.format(java.util.Locale.US, "%,.2f", record.pnl)}", color = if (record.outcome == "DRAW") Cyan else if (record.pnl >= 0) Green else Red, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                             }
                         } else {
                             Text("Financial amounts were not recorded for this historical result.", color = Muted, fontSize = 10.sp)
@@ -2339,7 +2352,7 @@ fun AnalyticsScreen() {
                         color = Cyan,
                         trackColor = Color.White.copy(alpha = 0.13f)
                     )
-                    Text("Based on settled WIN and LOSS records. WAIT and pending signals are excluded.", color = Muted, fontSize = 10.sp)
+                    Text("Win rate uses settled WIN and LOSS only. DRAW is neutral; WAIT and pending signals are excluded.", color = Muted, fontSize = 10.sp)
                 }
             }
 
@@ -2477,7 +2490,7 @@ fun AnalyticsScreen() {
                         Spacer(Modifier.width(8.dp))
                         Column {
                             Text("WIN-RATE RULE", color = WceTextColor, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                            Text("Only settled WIN and LOSS records count. WAIT and pending signals are excluded.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+                            Text("Only WIN and LOSS count toward win rate. DRAW is neutral; WAIT and pending signals are excluded.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
                         }
                     }
                     Spacer(Modifier.height(9.dp))

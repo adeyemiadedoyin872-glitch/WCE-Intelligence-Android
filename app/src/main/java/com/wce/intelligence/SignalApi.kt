@@ -52,6 +52,26 @@ data class WcePerformanceRecord(
     val source: String
 )
 
+data class WceScanCandidate(
+    val market: String,
+    val signal: String,
+    val strength: Int,
+    val strategy: String,
+    val expiry: Int,
+    val zoneWarning: String?,
+    val signalId: String,
+    val candleTime: String
+)
+
+data class WceScanResult(
+    val strategy: String,
+    val marketMode: String,
+    val expiry: Int,
+    val scanned: Int,
+    val unavailable: Int,
+    val candidates: List<WceScanCandidate>
+)
+
 object SignalApi {
     suspend fun generate(
         context: Context,
@@ -333,5 +353,88 @@ object SignalApi {
                 connection?.disconnect()
             }
         }
+
+
+    suspend fun scan(
+        context: Context,
+        strategy: String,
+        marketMode: String,
+        expiry: Int
+    ): WceScanResult = withContext(Dispatchers.IO) {
+
+        val key = SecureKeyStore.load(context)
+            ?: throw IllegalStateException("Secure pairing required. Pair the app in Settings.")
+
+        var connection: HttpURLConnection? = null
+
+        try {
+            connection = URL("http://127.0.0.1:8765/api/scan")
+                .openConnection() as HttpURLConnection
+
+            connection.requestMethod = "POST"
+            connection.doOutput = true
+            connection.connectTimeout = 10000
+            connection.readTimeout = 600000
+            connection.setRequestProperty("X-WCE-App-Key", key)
+            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+
+            val request = JSONObject()
+                .put("strategy", strategy)
+                .put("market_mode", marketMode)
+                .put("expiry", expiry)
+
+            connection.outputStream.use {
+                it.write(request.toString().toByteArray(Charsets.UTF_8))
+            }
+
+            val code = connection.responseCode
+            val stream = if (code in 200..299) {
+                connection.inputStream
+            } else {
+                connection.errorStream
+            }
+
+            val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val response = JSONObject(body)
+
+            if (code !in 200..299) {
+                throw IllegalStateException(
+                    response.optString("error").ifBlank {
+                        "Market scan failed (HTTP $code)."
+                    }
+                )
+            }
+
+            val items = response.optJSONArray("candidates") ?: JSONArray()
+            val candidates = mutableListOf<WceScanCandidate>()
+
+            for (i in 0 until items.length()) {
+                val item = items.optJSONObject(i) ?: continue
+                candidates.add(
+                    WceScanCandidate(
+                        market = item.optString("market"),
+                        signal = item.optString("signal", "WAIT").uppercase(),
+                        strength = item.optInt("strength", 0),
+                        strategy = item.optString("strategy", strategy),
+                        expiry = item.optInt("expiry", expiry),
+                        zoneWarning = item.optString("zone_warning").takeIf { it.isNotBlank() && it != "null" },
+                        signalId = item.optString("signal_id"),
+                        candleTime = item.optString("candle_time")
+                    )
+                )
+            }
+
+            WceScanResult(
+                strategy = response.optString("strategy", strategy),
+                marketMode = response.optString("market_mode", marketMode),
+                expiry = response.optInt("expiry", expiry),
+                scanned = response.optInt("scanned", 0),
+                unavailable = response.optInt("unavailable", 0),
+                candidates = candidates
+            )
+        } finally {
+            connection?.disconnect()
+        }
+    }
 
 }

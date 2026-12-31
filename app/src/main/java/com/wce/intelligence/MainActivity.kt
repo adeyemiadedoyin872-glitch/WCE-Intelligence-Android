@@ -494,6 +494,9 @@ fun HomeScreen(
     var signalError by remember { mutableStateOf("") }
     var performanceRecords by remember { mutableStateOf<List<WcePerformanceRecord>>(emptyList()) }
     var refreshingPerformance by remember { mutableStateOf(false) }
+    var scanning by remember { mutableStateOf(false) }
+    var scanResult by remember { mutableStateOf<WceScanResult?>(null) }
+    var scanError by remember { mutableStateOf("") }
 
     val liveAssets = listOf(
         "EUR/USD", "GBP/USD", "AUD/USD", "AUD/CAD", "EUR/GBP",
@@ -806,6 +809,33 @@ fun HomeScreen(
                         onMarket(1)
                         asset = otcAssets.first()
                     }
+                    Button(
+                        onClick = {
+                            if (!scanning) {
+                                scanning = true
+                                scanError = ""
+                                scanResult = null
+                                signalScope.launch {
+                                    try {
+                                        scanResult = SignalApi.scan(
+                                            context,
+                                            listOf("live", "ha", "smc")[strategy],
+                                            if (market == 0) "live" else "otc",
+                                            expiry
+                                        )
+                                    } catch (error: Exception) {
+                                        scanError = error.message ?: "Market scan failed."
+                                    } finally {
+                                        scanning = false
+                                    }
+                                }
+                            }
+                        },
+                        enabled = engineConnected && !scanning,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(if (scanning) "SCANNING..." else "SCAN")
+                    }
                 }
                 Spacer(Modifier.height(19.dp))
                 HorizontalDivider(color = if (WceDarkTheme) Color.White.copy(alpha = 0.08f) else Blue.copy(alpha = 0.16f))
@@ -829,6 +859,114 @@ fun HomeScreen(
                         Modifier.weight(1f)
                     ) { selected ->
                         expiry = selected.substringBefore(" ").toInt()
+                    }
+                }
+            }
+        }
+
+        if (scanResult != null || scanError.isNotBlank() || scanning) {
+            item {
+                LiquidGlassSurface {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "MARKET SCANNER",
+                                color = Muted,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.4.sp
+                            )
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                if (scanning) "ANALYSING..." else "SCAN RESULTS",
+                                color = Cyan,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
+                        if (scanning) {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            Text(
+                                "Checking ${if (market == 0) "LIVE" else "OTC"} markets with ${listOf("Original WCE", "Heiken Ashi", "SMC")[strategy]}...",
+                                color = Muted,
+                                fontSize = 12.sp
+                            )
+                        }
+
+                        if (scanError.isNotBlank()) {
+                            Text(scanError, color = Color.Red, fontSize = 12.sp)
+                        }
+
+                        scanResult?.let { result ->
+                            Text(
+                                "${result.candidates.size} candidates found • ${result.scanned} markets checked",
+                                color = Muted,
+                                fontSize = 11.sp
+                            )
+                            if (result.unavailable > 0) {
+                                Text(
+                                    "${result.unavailable} markets unavailable",
+                                    color = Muted,
+                                    fontSize = 10.sp
+                                )
+                            }
+
+                            if (result.candidates.isEmpty()) {
+                                Text(
+                                    "No BUY or SELL candidates found. Try another scan later.",
+                                    color = Muted,
+                                    fontSize = 12.sp
+                                )
+                            } else {
+                                result.candidates.forEach { candidate ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(13.dp))
+                                            .background(
+                                                if (WceDarkTheme) Color.White.copy(alpha = 0.045f)
+                                                else Blue.copy(alpha = 0.045f)
+                                            )
+                                            .clickable {
+                                                asset = candidate.market
+                                            }
+                                            .padding(horizontal = 12.dp, vertical = 11.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                candidate.market,
+                                                color = if (WceDarkTheme) Color.White else Navy,
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                            Text(
+                                                "Strength ${candidate.strength}% • ${candidate.expiry}m",
+                                                color = Muted,
+                                                fontSize = 10.sp
+                                            )
+                                            if (!candidate.zoneWarning.isNullOrBlank()) {
+                                                Text(
+                                                    candidate.zoneWarning,
+                                                    color = Muted,
+                                                    fontSize = 9.sp
+                                                )
+                                            }
+                                        }
+                                        Text(
+                                            candidate.signal,
+                                            color = if (candidate.signal == "BUY") Green else Color(0xFFFF6B6B),
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

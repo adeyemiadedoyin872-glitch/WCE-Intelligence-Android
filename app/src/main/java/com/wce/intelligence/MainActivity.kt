@@ -192,7 +192,6 @@ fun WceApp() {
                 ) {
                     val items = listOf(
                         Triple("Home", Icons.Default.Home, 0),
-                        Triple("Charts", Icons.Default.ShowChart, 1),
                         Triple("Analytics", Icons.Default.Analytics, 2),
                         Triple("Journal", Icons.Default.MenuBook, 3),
                         Triple("Settings", Icons.Default.Settings, 4)
@@ -978,75 +977,6 @@ fun HomeScreen(
         }
 
         item {
-            LiquidGlassSurface {
-                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Spacer(Modifier.height(16.dp))
-                Button(
-                    onClick = {
-                        if (!generating) {
-                            generating = true
-                            signalError = ""
-                            signalResult = null
-                            signalScope.launch {
-                                try {
-                                    val generated = SignalApi.generate(
-                                        context,
-                                        listOf("live", "ha", "smc")[strategy],
-                                        asset,
-                                        expiry
-                                    )
-                                    signalResult = generated
-                                    onSignalResult(generated)
-                                } catch (e: Exception) {
-                                    signalError = e.message ?: "Signal request failed."
-                                } finally {
-                                    generating = false
-                                }
-                            }
-                        }
-                    },
-                    enabled = engineConnected && SecureKeyStore.isPaired(context) && !generating,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp)
-                        .shadow(12.dp, RoundedCornerShape(17.dp))
-                        .border(
-                            1.dp,
-                            Brush.linearGradient(
-                                listOf(
-                                    Color.White.copy(alpha = 0.48f),
-                                    Cyan.copy(alpha = 0.48f),
-                                    Blue.copy(alpha = 0.22f)
-                                )
-                            ),
-                            RoundedCornerShape(17.dp)
-                        ),
-                    shape = RoundedCornerShape(17.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF167DFF),
-                        disabledContainerColor = Blue.copy(alpha = 0.22f)
-                    )
-                ) {
-                    Icon(if (generating) Icons.Default.Sync else Icons.Default.Bolt, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        if (generating) "Analysing..." else "Generate Signal",
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                }
-                if (!engineConnected) {
-                    Spacer(Modifier.height(7.dp))
-                    Text("Connect the Termux engine before generating a signal.", color = Muted, fontSize = 10.sp)
-                } else if (!SecureKeyStore.isPaired(context)) {
-                    Spacer(Modifier.height(7.dp))
-                    Text("Securely pair this app in Settings before generating signals.", color = Muted, fontSize = 10.sp)
-                }
-            }
-        }
-        }
-
-        item {
             AutoExecutionPanel(engineConnected, market, listOf("live", "ha", "smc")[strategy], asset, expiry)
         }
 
@@ -1225,7 +1155,6 @@ fun HomeScreen(
         item {
             SectionHeading("CORE MODULES", "Your WCE environment")
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ModuleCard("Charts", "Market view", Icons.Default.ShowChart, Blue, Modifier.weight(1f))
                 ModuleCard("Analytics", "Performance", Icons.Default.Analytics, Green, Modifier.weight(1f))
                 ModuleCard("Journal", "Trade records", Icons.Default.MenuBook, Gold, Modifier.weight(1f))
             }

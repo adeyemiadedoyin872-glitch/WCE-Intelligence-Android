@@ -437,4 +437,84 @@ object SignalApi {
         }
     }
 
+
+    private suspend fun executionRequest(
+        context: Context,
+        path: String,
+        method: String,
+        payload: JSONObject? = null
+    ): JSONObject = withContext(Dispatchers.IO) {
+        val key = SecureKeyStore.load(context)
+            ?: throw IllegalStateException("Secure pairing required. Pair the app in Settings.")
+
+        var connection: HttpURLConnection? = null
+
+        try {
+            connection = URL("http://127.0.0.1:8765$path")
+                .openConnection() as HttpURLConnection
+
+            connection.requestMethod = method
+            connection.connectTimeout = 10000
+            connection.readTimeout = 15000
+            connection.setRequestProperty("X-WCE-App-Key", key)
+            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+
+            if (method == "POST") {
+                connection.doOutput = true
+                connection.outputStream.use {
+                    it.write((payload ?: JSONObject()).toString().toByteArray(Charsets.UTF_8))
+                }
+            }
+
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val response = if (body.isBlank()) JSONObject() else JSONObject(body)
+
+            if (code !in 200..299) {
+                throw IllegalStateException(
+                    response.optString("error").ifBlank {
+                        response.optString("reason").ifBlank {
+                            "Execution request failed (HTTP $code)."
+                        }
+                    }
+                )
+            }
+
+            response
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
+    suspend fun startExecutionSession(
+        context: Context,
+        strategy: String,
+        asset: String,
+        expiry: Int,
+        targetStart: Double,
+        targetStop: Double,
+        fixedStake: Double
+    ): JSONObject = executionRequest(
+        context,
+        "/api/execution/start-session",
+        "POST",
+        JSONObject()
+            .put("strategy", strategy)
+            .put("asset", asset)
+            .put("expiry", expiry)
+            .put("target_start", targetStart)
+            .put("target_stop", targetStop)
+            .put("fixed_stake", fixedStake)
+    )
+
+    suspend fun loadExecutionStatus(context: Context): JSONObject =
+        executionRequest(context, "/api/execution", "GET")
+
+    suspend fun loadDisciplineStatus(context: Context): JSONObject =
+        executionRequest(context, "/api/discipline", "GET")
+
+    suspend fun stopExecution(context: Context): JSONObject =
+        executionRequest(context, "/api/execution/stop", "POST")
+
 }

@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
@@ -435,6 +436,10 @@ fun SettingsScreen(darkTheme: Boolean, onThemeChange: (Boolean) -> Unit) {
                     }
                     Text("These are discipline reminders, not automated trading controls.", color = Muted, fontSize = 9.sp)
                 }
+            }
+
+            item {
+                AutoExecutionRiskSettingsCard()
             }
 
             item {
@@ -1039,6 +1044,10 @@ fun HomeScreen(
                 }
             }
         }
+        }
+
+        item {
+            AutoExecutionPanel(engineConnected, market, listOf("live", "ha", "smc")[strategy], asset, expiry)
         }
 
         item {
@@ -3129,4 +3138,143 @@ fun marketPairSearchText(pair: String): String {
     )
     val codes = pair.removeSuffix(" OTC").split("/")
     return (listOf(pair) + codes.map { names[it] ?: it }).joinToString(" ")
+}
+
+
+@Composable
+fun AutoExecutionPanel(
+    engineConnected: Boolean,
+    market: Int,
+    strategy: String,
+    asset: String,
+    expiry: Int
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val settings = remember { loadAutoExecutionRiskSettings(context) }
+    var execution by remember { mutableStateOf<JSONObject?>(null) }
+    var guard by remember { mutableStateOf<JSONObject?>(null) }
+    var message by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+
+    suspend fun refresh() {
+        execution = SignalApi.loadExecutionStatus(context)
+        guard = SignalApi.loadDisciplineStatus(context)
+    }
+
+    LaunchedEffect(engineConnected) {
+        if (engineConnected) {
+            while (true) {
+                try {
+                    refresh()
+                } catch (e: Exception) {
+                    message = e.message ?: "Status refresh failed."
+                }
+                delay(3000)
+            }
+        }
+    }
+
+    val active = execution?.optBoolean("running", false) == true ||
+        guard?.optBoolean("active", false) == true
+    val locked = guard?.optBoolean("locked", false) == true
+    val order = guard?.optString("open_order_id").orEmpty()
+    val remaining = guard?.optInt("remaining_lock_seconds", 0) ?: 0
+    val countdown = "%02d:%02d:%02d".format(
+        remaining / 3600, (remaining % 3600) / 60, remaining % 60
+    )
+    val valid = settings.fixedStake > 0 &&
+        settings.startingBalance > 0 &&
+        settings.targetBalance > settings.startingBalance &&
+        settings.fixedStake <= settings.startingBalance
+    val canStart = engineConnected && SecureKeyStore.isPaired(context) &&
+        market == 1 && asset.endsWith("OTC", true) &&
+        !active && !locked && !busy && valid
+
+    LiquidGlassSurface {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Text("AUTO EXECUTION", color = if (WceDarkTheme) Color.White else Navy,
+                fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "DEMO OTC ONLY • MANUAL ASSET SELECTION",
+                color = Muted, fontSize = 9.sp
+            )
+            Text(
+                "Status: " + when {
+                    locked -> "FIVE-HOUR LOCK"
+                    order.isNotBlank() && order != "null" -> "ORDER OPEN • WAITING FOR SETTLEMENT"
+                    active -> execution?.optString("status", "RUNNING") ?: "RUNNING"
+                    else -> guard?.optString("status", "NOT STARTED") ?: "NOT STARTED"
+                },
+                color = if (locked) Gold else Muted, fontSize = 11.sp
+            )
+            if (locked) Text("Restart available in $countdown", color = Gold, fontSize = 12.sp)
+            if (!valid) Text(
+                "Set a valid fixed stake and target balance in Settings.",
+                color = Gold, fontSize = 10.sp
+            )
+            if (market != 1 || !asset.endsWith("OTC", true)) {
+                Text("Select an OTC asset before starting.", color = Gold, fontSize = 10.sp)
+            }
+            Text(
+                "Selected: $asset • ${expiry}m • ${strategy.uppercase()}",
+                color = Muted, fontSize = 10.sp
+            )
+            Text(
+                "Balance: ₦${"%,.0f".format(settings.startingBalance)}  " +
+                "Target: ₦${"%,.0f".format(settings.targetBalance)}  " +
+                "Stake: ₦${"%,.0f".format(settings.fixedStake)}",
+                color = Muted, fontSize = 10.sp
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = {
+                        scope.launch {
+                            busy = true
+                            message = ""
+                            try {
+                                SignalApi.startExecutionSession(
+                                    context, strategy, asset, expiry,
+                                    settings.startingBalance,
+                                    settings.targetBalance,
+                                    settings.fixedStake
+                                )
+                                refresh()
+                            } catch (e: Exception) {
+                                message = e.message ?: "Start failed."
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    },
+                    enabled = canStart,
+                    modifier = Modifier.weight(1f)
+                ) { Text(if (busy) "PLEASE WAIT" else "START DEMO") }
+
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            busy = true
+                            message = ""
+                            try {
+                                SignalApi.stopExecution(context)
+                                refresh()
+                            } catch (e: Exception) {
+                                message = e.message ?: "Stop failed."
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    },
+                    enabled = active && !busy,
+                    modifier = Modifier.weight(1f)
+                ) { Text("STOP") }
+            }
+            if (!engineConnected) Text("Connect the Termux engine first.", color = Muted, fontSize = 10.sp)
+            if (message.isNotBlank()) Text(message, color = Red, fontSize = 10.sp)
+        }
+    }
 }

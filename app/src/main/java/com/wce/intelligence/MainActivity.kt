@@ -505,6 +505,25 @@ fun HomeScreen(
     var scanning by remember { mutableStateOf(false) }
     var scanResult by remember { mutableStateOf<WceScanResult?>(null) }
     var scanError by remember { mutableStateOf("") }
+    var autoSignal by remember { mutableStateOf<JSONObject?>(null) }
+
+    LaunchedEffect(engineConnected) {
+        if (engineConnected) {
+            while (true) {
+                try {
+                    val status = SignalApi.loadExecutionStatus(context)
+                    val latest = status.optJSONObject("latest_signal")
+                    val direction = latest?.optString("signal", "")
+                    if (latest != null && (direction == "BUY" || direction == "SELL")) {
+                        autoSignal = latest
+                    }
+                } catch (_: Exception) {
+                    // Keep the last automatic signal visible during brief reconnects.
+                }
+                delay(3000)
+            }
+        }
+    }
 
     val liveAssets = listOf(
         "EUR/USD", "GBP/USD", "AUD/USD", "AUD/CAD", "EUR/GBP",
@@ -985,19 +1004,30 @@ fun HomeScreen(
         }
 
         item {
-            SectionHeading("SIGNAL PREVIEW", if (generating) "Analysing market data..." else "Live engine results")
+            SectionHeading("SIGNAL PREVIEW", "Automatic engine signals")
             LiquidGlassSurface {
-                val resultColor = when (signalResult?.signal) {
+                val direction = autoSignal?.optString("signal", "") ?: ""
+                val resultColor = when (direction) {
                     "BUY" -> Green
                     "SELL" -> Red
                     else -> Gold
                 }
+                val autoStrategy = when (autoSignal?.optString("strategy", "")) {
+                    "live" -> "Original WCE"
+                    "ha" -> "Heiken Ashi"
+                    "smc" -> "SMC"
+                    else -> "Waiting"
+                }
+                val autoMarket = autoSignal?.optString("market", "")?.takeIf { it.isNotBlank() } ?: "—"
+                val autoExpiry = autoSignal?.optInt("expiry", 0) ?: 0
+                val autoStrength = autoSignal?.opt("strength")?.toString() ?: "—"
+
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        "ENGINE SIGNAL",
+                        "AUTOMATIC ENGINE SIGNAL",
                         color = Muted,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
@@ -1033,14 +1063,14 @@ fun HomeScreen(
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(
-                                if (generating) Icons.Default.Sync else Icons.Default.Bolt,
+                                Icons.Default.Bolt,
                                 null,
                                 tint = resultColor,
                                 modifier = Modifier.size(34.dp)
                             )
                             Spacer(Modifier.height(5.dp))
                             Text(
-                                signalResult?.signal ?: if (generating) "ANALYSING" else "WAIT",
+                                if (direction == "BUY" || direction == "SELL") direction else "WAIT",
                                 color = resultColor,
                                 fontSize = 32.sp,
                                 fontWeight = FontWeight.ExtraBold,
@@ -1050,13 +1080,10 @@ fun HomeScreen(
                     }
                     Spacer(Modifier.height(9.dp))
                     Text(
-                        when {
-                            generating -> "Waiting for Termux analysis..."
-                            signalResult != null -> "Analysis received from Termux"
-                            signalError.isNotBlank() -> signalError
-                            else -> "No signal generated yet"
-                        },
-                        color = if (signalError.isNotBlank()) Red else Muted,
+                        if (direction == "BUY" || direction == "SELL")
+                            "Automatic signal received from Termux"
+                        else "Waiting for the automatic engine's next signal",
+                        color = Muted,
                         fontSize = 11.sp
                     )
                 }
@@ -1064,97 +1091,39 @@ fun HomeScreen(
                 HorizontalDivider(color = if (WceDarkTheme) Color.White.copy(alpha = 0.08f) else Blue.copy(alpha = 0.16f))
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    MiniInfo("STRATEGY", listOf("Original WCE", "Heiken Ashi", "SMC")[strategy])
-                    MiniInfo("MARKET", if (market == 0) "LIVE" else "OTC")
-                    MiniInfo("EXPIRY", "$expiry min")
+                    MiniInfo("STRATEGY", autoStrategy)
+                    MiniInfo("EXPIRY", if (autoExpiry > 0) "$autoExpiry min" else "—")
                 }
-                if (signalResult != null) {
-                    Spacer(Modifier.height(12.dp))
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        listOf(
-                            "ENGINE STRENGTH" to signalResult!!.strength.toString(),
-                            "ASSET" to signalResult!!.market
-                        ).forEach { (label, value) ->
-                            Column(
-                                Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(Blue.copy(alpha = 0.10f))
-                                    .border(1.dp, Blue.copy(alpha = 0.20f), RoundedCornerShape(14.dp))
-                                    .padding(12.dp)
-                            ) {
-                                Text(label, color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                Spacer(Modifier.height(5.dp))
-                                Text(
-                                    value,
-                                    color = if (label == "ENGINE STRENGTH") Cyan else WceTextColor,
-                                    fontSize = if (label == "ENGINE STRENGTH") 22.sp else 14.sp,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                            }
-                        }
-                    }
-                    if (signalResult!!.zoneWarning.isNotBlank() && signalResult!!.zoneWarning != "null") {
-                        Spacer(Modifier.height(10.dp))
-                        Row(
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    listOf(
+                        "ENGINE STRENGTH" to autoStrength,
+                        "ASSET" to autoMarket
+                    ).forEach { (label, value) ->
+                        Column(
                             Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(13.dp))
-                                .background(Gold.copy(alpha = 0.12f))
-                                .border(1.dp, Gold.copy(alpha = 0.35f), RoundedCornerShape(13.dp))
-                                .padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .weight(1f)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Blue.copy(alpha = 0.10f))
+                                .border(1.dp, Blue.copy(alpha = 0.20f), RoundedCornerShape(14.dp))
+                                .padding(12.dp)
                         ) {
-                            Icon(Icons.Default.Warning, null, tint = Gold, modifier = Modifier.size(20.dp))
-                            Spacer(Modifier.width(9.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text("ZONE / MARKET WARNING", color = Gold, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
-                                Spacer(Modifier.height(3.dp))
-                                Text(signalResult!!.zoneWarning, color = WceTextColor, fontSize = 11.sp)
-                            }
+                            Text(label, color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(5.dp))
+                            Text(
+                                value,
+                                color = if (label == "ENGINE STRENGTH") Cyan else WceTextColor,
+                                fontSize = if (label == "ENGINE STRENGTH") 22.sp else 14.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
                         }
                     }
-                    if (strategy == 2) {
-                        val smc = signalResult!!.details
-                        Spacer(Modifier.height(14.dp))
-                        HorizontalDivider(color = if (WceDarkTheme) Color.White.copy(alpha = 0.08f) else Blue.copy(alpha = 0.16f))
-                        Spacer(Modifier.height(12.dp))
-                        Text("SMART MONEY ANALYSIS", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
-                        Spacer(Modifier.height(10.dp))
-                        Text("MARKET STRUCTURE", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        Text(smc.optString("market_structure", "Unavailable"), color = WceTextColor, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(9.dp))
-                        Text("MARKET BIAS", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        Text(smc.optString("bias", "NEUTRAL"), color = when (smc.optString("bias")) {
-                            "BULLISH" -> Green
-                            "BEARISH" -> Red
-                            else -> Gold
-                        }, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(9.dp))
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            MiniInfo("BULLISH SCORE", smc.optInt("bullish_score", 0).toString())
-                            MiniInfo("BEARISH SCORE", smc.optInt("bearish_score", 0).toString())
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        Text("ZONE BEHAVIOUR", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        Text(smc.optString("zone_behavior", "Unconfirmed"), color = Gold, fontSize = 12.sp)
-                        Spacer(Modifier.height(10.dp))
-                        Text("DETECTED EVENTS", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        val events = smc.optJSONArray("events")
-                        if (events == null || events.length() == 0) {
-                            Text("No confirmed SMC events", color = Muted, fontSize = 11.sp)
-                        } else {
-                            for (i in 0 until events.length()) {
-                                Text("• ${events.optString(i)}", color = WceTextColor, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
-                            }
-                        }
-                    }
-                }
                 }
             }
+        }
 
         item {
             SectionHeading("CORE MODULES", "Your WCE environment")

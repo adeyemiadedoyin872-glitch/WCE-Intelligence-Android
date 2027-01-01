@@ -150,7 +150,12 @@ fun WceApp() {
         }
     ) {
         Scaffold(
-            containerColor = Navy,
+            modifier = Modifier.background(Brush.linearGradient(
+                if (darkTheme) listOf(Color(0xFF173F7A), Color(0xFF0A1226),
+                    Color(0xFF35225F), Color(0xFF0A1226), Color(0xFF0B525C))
+                else listOf(Navy, Navy))),
+            containerColor = Color.Transparent,
+            contentColor = WceTextColor,
             bottomBar = {
                 NavigationBar(
                     modifier = Modifier
@@ -171,7 +176,7 @@ fun WceApp() {
                         )
                         .background(
                             Brush.linearGradient(
-                                if (darkTheme) listOf(Color(0xD91B3B5A), Color(0xCC102943), Color(0xD91A3A59))
+                                if (darkTheme) listOf(Color(0x8C2C4D73), Color(0x73182E4C), Color(0x8C23486B))
                                 else listOf(Color(0xF7E4F0FF), Color(0xF0C9DDF2), Color(0xF7B7D2EC))
                             )
                         )
@@ -234,7 +239,6 @@ fun WceApp() {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(Navy)
                     .padding(padding)
             ) {
                 AnimatedContent(
@@ -1287,7 +1291,7 @@ fun LiquidGlassSurface(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val glassShape = RoundedCornerShape(25.dp)
+    val glassShape = RoundedCornerShape(30.dp)
 
     Column(
         modifier = modifier
@@ -1295,15 +1299,15 @@ fun LiquidGlassSurface(
             .graphicsLayer {
                 shape = glassShape
                 clip = true
-                shadowElevation = 22.dp.toPx()
+                shadowElevation = 14.dp.toPx()
             }
             .background(
                 Brush.linearGradient(
                     if (WceDarkTheme) {
                         listOf(
-                            Color(0xC91B3C60),
-                            Color(0xA9102038),
-                            Color(0xC51A4164)
+                            Color(0x80446C9C),
+                            Color(0x6616284A),
+                            Color(0x731C4A6E)
                         )
                     } else {
                         listOf(
@@ -1314,12 +1318,15 @@ fun LiquidGlassSurface(
                     }
                 )
             )
+            .background(Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.10f), Color.Transparent),
+                endY = 220f))
             .border(
                 1.dp,
                 Brush.linearGradient(
                     if (WceDarkTheme) {
                         listOf(
-                            Color.White.copy(alpha = 0.38f),
+                            Color.White.copy(alpha = 0.55f),
                             Cyan.copy(alpha = 0.30f),
                             Blue.copy(alpha = 0.48f),
                             Color.White.copy(alpha = 0.10f)
@@ -1334,7 +1341,7 @@ fun LiquidGlassSurface(
                 ),
                 glassShape
             )
-            .padding(17.dp),
+            .padding(20.dp),
         content = content
     )
 }
